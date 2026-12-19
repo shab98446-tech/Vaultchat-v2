@@ -870,6 +870,8 @@
           <div class="set-row" onclick="openSubPage('vip_skins')">
             <div class="set-left"><div class="set-ico" style="background:linear-gradient(135deg,#e2e8f0,#475569);color:#0f172a;">💎</div><div><div class="set-title">VIP Skins, Icons &amp; Studios</div><div class="set-sub">24K Gold, Platinum, App Icon, Particles, Fonts, Sounds</div></div></div><span>›</span>
           </div>
+          <div class="set-row" onclick="openSubPage('secret_vault')"><div class="set-left"><div class="set-ico" style="background:linear-gradient(135deg,#0ea5e9,#1e3a8a);">🕵️</div><div><div class="set-title">Secret Hidden Chat Vault (Platinum)</div><div class="set-sub">Hide chats completely • Open via #7860 search code</div></div></div><span>›</span></div>
+          <div class="set-row" onclick="openSubPage('vip_plans')"><div class="set-left"><div class="set-ico" style="background:linear-gradient(135deg,#10b981,#059669);">💳</div><div><div class="set-title">Buy Premium Plans (₹199 – ₹2,999)</div><div class="set-sub">Gold 30d • Gold 90d • Platinum 90d • Lifetime VIP</div></div></div><span>›</span></div>
           <div class="set-row" onclick="openSubPage('vip_redeem')">
             <div class="set-left"><div class="set-ico" style="background:linear-gradient(135deg,#a855f7,#ec4899);">🎟️</div><div><div class="set-title">VIP Redeem Code &amp; Key</div><div class="set-sub">Enter VIP Redeem Code to unlock Pro Pass</div></div></div><span>›</span>
           </div>
@@ -2371,6 +2373,7 @@
       }
     }
     function openDecoyPinModal() {
+      if (!hasPlanRank(4)) { promptPlanUpgrade(4, "Dual PIN (Decoy Vault)"); return; }
       const m = document.getElementById("decoyPinModal");
       if (!m) return;
       const on = localStorage.getItem("vc_decoy_on") === "1";
@@ -2430,6 +2433,7 @@
       } catch (_e) {}
     }
     function openIntruderLogsModal() {
+      if (!hasPlanRank(3)) { promptPlanUpgrade(3, "Intruder Logs"); return; }
       const m = document.getElementById("intruderLogsModal");
       const listEl = document.getElementById("intruderLogsList");
       if (!m || !listEl) return;
@@ -2617,7 +2621,15 @@
       });
     }
 
-    function setChatBubbleStyle(styleId) {
+    function setChatBubbleStyle(styleId, idx) {
+      const _freeBub = ["classic", "glass", "ribbon", "comic", "minimal", "outline", "cloud", ""];
+      const _platBub = ["platinum3d", "platinumglass", "platglass", "titanium", "silverice", "chrome", "scifi", "chamfer", "neon", "cyberneon"];
+      const _lifeBub = ["diamond", "blackgold", "velvet", "aurora", "holo", "holoshift"];
+      const _isLocked = (typeof idx === "number" && idx >= 7) || !_freeBub.includes(styleId);
+      if (_isLocked) {
+        const _req = _lifeBub.includes(styleId) ? 4 : (_platBub.includes(styleId) ? 3 : 1);
+        if (!hasPlanRank(_req)) { promptPlanUpgrade(_req, 'Premium Bubble Style'); return; }
+      }
       appPrefs.bubbleStyle = styleId || "classic";
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
       applyThemeAndWall();
@@ -2625,7 +2637,10 @@
       showToast("✨ Bubble style: " + styleId.toUpperCase());
     }
 
-    function applyMultiChatPreset(meCol, themCol) {
+    function applyMultiChatPreset(meCol, themCol, idx) {
+      if (typeof idx === "number" && idx >= 7 && !hasPlanRank(1)) {
+        promptPlanUpgrade(1, 'Premium Bubble Color Preset'); return;
+      }
       appPrefs.customMeBubble = meCol;
       appPrefs.customThemBubble = themCol;
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
@@ -2634,12 +2649,18 @@
       showToast("🎨 Chat color applied!");
     }
     function setCustomBubbleColor(who, col) {
+      if (!hasPlanRank(2)) { promptPlanUpgrade(2, 'Custom Bubble Color Picker'); return; }
       if (who === "me") appPrefs.customMeBubble = col;
       else appPrefs.customThemBubble = col;
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
       applyThemeAndWall();
     }
     function setChatTextColor(col) {
+      const _c = (col || "").toLowerCase();
+      const _freeCols = ["", "auto", "#ffffff", "#0f172a", "#111827", "#2563eb", "#16a34a", "#d97706", "#dc2626", "#7c3aed", "#0891b2", "#db2777"];
+      if (!_freeCols.includes(_c) && !hasPlanRank(1)) {
+        promptPlanUpgrade(1, 'Premium Chat Text Colors'); return;
+      }
       appPrefs.chatTextColor = col || "";
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
       applyThemeAndWall();
@@ -3795,7 +3816,6 @@
             </div>
           </div>
           <div class="set-group" style="padding:14px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
               <div style="margin-bottom:14px;">
               <div style="margin-bottom:14px;padding:12px;border-radius:14px;background:linear-gradient(135deg,rgba(245,158,11,0.14),rgba(180,83,9,0.10));border:1.5px solid rgba(250,204,21,0.45);">
                 <div style="color:#f59e0b;font-size:13.5px;font-weight:900;margin-bottom:8px;">👑 4 Pure Gold Themes (Alag Design)</div>
@@ -3807,7 +3827,9 @@
                     { id: "gold_obsidian", name: "Obsidian", ico: "🔥", bg: "linear-gradient(135deg,#facc15,#1c1408)", me: "linear-gradient(145deg,#facc15,#854d0e)", them: "#0c0a06" }
                   ].map(gt => {
                     const isOn = (appPrefs.themeId === gt.id);
-                    return `<div onclick="applyPureGoldTheme('${gt.id}','${gt.me}','${gt.them}')" style="cursor:pointer;padding:8px 4px;border-radius:11px;text-align:center;background:${gt.bg};color:#1c1204;border:2px solid ${isOn ? '#fff' : 'rgba(253,224,71,0.5)'};box-shadow:0 3px 10px rgba(245,158,11,0.28);">
+                    const _gtLock = !hasPlanRank(1);
+                    return `<div onclick="applyPureGoldTheme('${gt.id}','${gt.me}','${gt.them}')" style="position:relative;cursor:pointer;padding:8px 4px;border-radius:11px;text-align:center;background:${gt.bg};color:#1c1204;border:2px solid ${isOn ? '#fff' : 'rgba(253,224,71,0.5)'};box-shadow:0 3px 10px rgba(245,158,11,0.28);">
+                      ${_gtLock ? '<span style="position:absolute;top:2px;right:2px;font-size:9px;background:#0f172a;border:1px solid #f59e0b;border-radius:999px;padding:0 3px;line-height:1.25;z-index:2;">🔒</span>' : ''}
                       <div style="font-size:17px;line-height:1.1;">${gt.ico}</div>
                       <div style="font-size:9.5px;font-weight:900;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${gt.name}</div>
                     </div>`;
@@ -3818,13 +3840,13 @@
                   ${[
                     { id: "gold3d", name: "24K Gold 3D", ico: "👑" },
                     { id: "goldglass", name: "Gold Crystal", ico: "✨" },
-                  { id: "goldfoil", name: "Gold Foil", ico: "🪙" },
-                  { id: "goldneon", name: "Gold Laser", ico: "⚡" },
                     { id: "goldfoil", name: "Gold Foil", ico: "🪙" },
                     { id: "goldneon", name: "Gold Laser", ico: "⚡" }
                   ].map(gb => {
                     const isOn = (appPrefs.bubbleStyle === gb.id);
-                    return `<div onclick="setChatBubbleStyle('${gb.id}')" style="cursor:pointer;padding:8px 3px;border-radius:11px;text-align:center;background:${isOn ? 'linear-gradient(135deg,#fde047,#f59e0b)' : 'var(--bg)'};color:${isOn ? '#1c1204' : 'var(--text)'};border:1.5px solid ${isOn ? '#fef08a' : 'rgba(250,204,21,0.45)'};">
+                    const _gLock = !hasPlanRank(1);
+                    return `<div onclick="setChatBubbleStyle('${gb.id}', -1)" style="position:relative;cursor:pointer;padding:8px 3px;border-radius:11px;text-align:center;background:${isOn ? 'linear-gradient(135deg,#fde047,#f59e0b)' : 'var(--bg)'};color:${isOn ? '#1c1204' : 'var(--text)'};border:1.5px solid ${isOn ? '#fef08a' : 'rgba(250,204,21,0.45)'};">
+                      ${_gLock ? '<span style="position:absolute;top:2px;right:2px;font-size:9px;background:#0f172a;border:1px solid #f59e0b;border-radius:999px;padding:0 3px;line-height:1.25;z-index:2;">🔒</span>' : ''}
                       <div style="font-size:17px;line-height:1.1;">${gb.ico}</div>
                       <div style="font-size:9.5px;font-weight:800;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${gb.name}</div>
                     </div>`;
@@ -3836,15 +3858,16 @@
                 ${[
                   { id: "classic", name: "Classic", ico: "💬" },
                   { id: "glass", name: "Glass", ico: "🧊" },
-                  { id: "neon", name: "Cyber Neon", ico: "⚡" },
-                  { id: "holo", name: "Holo Shift", ico: "🌈" },
                   { id: "ribbon", name: "Ribbon", ico: "🎀" },
                   { id: "comic", name: "Comic Pop", ico: "💥" },
+                  { id: "outline", name: "Outline", ico: "⭕" },
+                  { id: "cloud", name: "Cloud", ico: "☁️" },
+                  { id: "minimal", name: "Minimal", ico: "〰️" },
+                  { id: "neon", name: "Cyber Neon", ico: "⚡" },
+                  { id: "holo", name: "Holo Shift", ico: "🌈" },
                   { id: "pill3d", name: "3D Gloss", ico: "💊" },
                   { id: "leaf", name: "Leaf Drop", ico: "🍃" },
                   { id: "metallic", name: "Chrome", ico: "🪙" },
-                  { id: "outline", name: "Outline", ico: "⭕" },
-                  { id: "cloud", name: "Cloud", ico: "☁️" },
                   { id: "retro", name: "Pixel 8-Bit", ico: "👾" },
                   { id: "chamfer", name: "Sci-Fi Cut", ico: "🔷" },
                   { id: "velvet", name: "Black Gold", ico: "👑" },
@@ -3855,22 +3878,27 @@
                   { id: "aquajelly", name: "Aqua 3D", ico: "🫧" },
                   { id: "platinum3d", name: "Platinum 3D", ico: "💿" },
                   { id: "platinumglass", name: "Plat Glass", ico: "🪞" },
-                  { id: "minimal", name: "Minimal", ico: "〰️" },
                   ...Array.from({length: 32}, (_, k) => ({
                     id: ["pill3d","glass","neon","holo","waterdrop","aquajelly","gold3d","goldglass","goldfoil","goldneon","platinum3d","platinumglass","velvet","aurora","metallic","chamfer"][k % 16],
                     name: ["Titanium","Silver Ice","Chrome 3D","Prism X","Liquid Drop","Frost 3D","Amber 3D","Rose Gold","Champagne","Obsidian","Sapphire","Emerald","Ruby Cut","Amethyst","Cyber Edge","Coral 3D","Midnight","Pearl Glow","Cobalt","Bronze","Copper","Jade 3D","Sunset 3D","Mint Drop","Lava 3D","Arctic","Velvet X","Neon Mint","Twilight","Oceanic","Honey 3D","Steel Cut"][k],
                     ico: ["🛡️","❄️","🪙","🌈","💧","🫧","🍯","🌹","🍾","🔥","🔵","🟢","🔴","🟣","⚡","🪸","🌙","🫧","💠","🥉","🧱","🐉","🌅","🌿","🌋","🏔️","🍷","🔋","🌆","🐋","🐝","⚙️"][k]
                   }))
-                ].map(bs => {
+                ].map((bs, _bi) => {
                   const isOn = (appPrefs.bubbleStyle || "classic") === bs.id;
-                  return `<div onclick="setChatBubbleStyle('${bs.id}')" style="cursor:pointer;padding:8px 3px;border-radius:12px;text-align:center;background:${isOn ? 'var(--accent-soft)' : 'var(--bg)'};border:1.5px solid ${isOn ? 'var(--accent)' : 'var(--border)'};">
+                  const _platIds = ["platinum3d","platinumglass","platglass","titanium","silverice","chrome","scifi","chamfer","neon","cyberneon"];
+                  const _lifeIds = ["diamond","blackgold","velvet","aurora","holo","holoshift"];
+                  const _reqRank = _bi < 7 ? 0 : (_lifeIds.includes(bs.id) ? 4 : (_platIds.includes(bs.id) ? 3 : 1));
+                  const _isLocked = _reqRank > 0 && !hasPlanRank(_reqRank);
+                  return `<div onclick="setChatBubbleStyle('${bs.id}', ${_bi})" style="position:relative;cursor:pointer;padding:8px 3px;border-radius:12px;text-align:center;background:${isOn ? 'var(--accent-soft)' : 'var(--bg)'};border:1.5px solid ${isOn ? 'var(--accent)' : 'var(--border)'};">
+                    ${_isLocked ? '<span style="position:absolute;top:2px;right:2px;font-size:9px;background:#0f172a;border:1px solid #f59e0b;border-radius:999px;padding:0 3px;line-height:1.25;z-index:2;">🔒</span>' : ''}
                     <div style="font-size:18px;line-height:1.1;">${bs.ico}</div>
                     <div style="font-size:9.5px;font-weight:700;margin-top:3px;color:${isOn ? 'var(--accent)' : 'var(--text)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${bs.name}</div>
                   </div>`;
                 }).join("")}
               </div>
             </div>
-            <span style="color:var(--accent);font-size:13.5px;font-weight:800;">🎨 Multi-Chat Bubble Colors (52+ Themes)</span>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px;">
+              <span style="color:var(--accent);font-size:13.5px;font-weight:800;">🎨 Multi-Chat Bubble Colors (52+ Themes)</span>
               <button class="chip" style="font-size:11px;padding:4px 9px;" onclick="resetMultiChatColors()">Reset</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;">
@@ -3896,7 +3924,7 @@
                   me: w.bubbleCss || w.css,
                   them: i % 2 === 0 ? "#0f172a" : "#ffffff"
                 }))
-              ].map(p => `<div onclick="applyMultiChatPreset('${p.me}','${p.them}')" style="cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;">
+              ].map((p, _pi) => `<div onclick="applyMultiChatPreset('${p.me}','${p.them}',${_pi})" style="position:relative;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;">${(_pi >= 7 && !hasPlanRank(1)) ? '<span style="position:absolute;top:-3px;right:-2px;font-size:10px;background:#0f172a;border:1px solid #f59e0b;border-radius:999px;padding:1px 4px;z-index:2;">🔒</span>' : ''}
                 <div style="width:100%;height:38px;border-radius:11px;background:${p.me};border:2px solid ${(appPrefs.customMeBubble===p.me)?'var(--text)':'transparent'};box-shadow:0 2px 8px rgba(0,0,0,0.14);position:relative;overflow:hidden;">
                   <div style="position:absolute;bottom:0;right:0;width:16px;height:14px;background:${p.them};border-top-left-radius:8px;"></div>
                 </div>
@@ -5226,6 +5254,65 @@
               <div class="set-left"><div class="set-ico" style="background:#ef4444;">⏱️</div><div><div class="set-title">Extended Auto-Delete Timer</div><div class="set-sub">10s, 12h, 24h &amp; 7 Days presets</div></div></div><span>›</span>
             </div>
           </div>`;
+      } else if (type === "secret_vault") {
+        if (!hasPlanRank(3)) { promptPlanUpgrade(3, "Secret Hidden Chat Vault"); return; }
+        titleEl.textContent = "🕵️ Secret Hidden Chat Vault";
+        const hiddenIds = getHiddenChatIds();
+        const curCode = getSecretVaultCode();
+        const list = (typeof contacts !== "undefined" ? contacts : []).filter(c => !String(c.vaultId).startsWith("SAVED-"));
+        const hiddenList = list.filter(c => hiddenIds.includes(c.vaultId));
+        const normalList = list.filter(c => !hiddenIds.includes(c.vaultId));
+        bodyEl.innerHTML = `
+          <div style="background:linear-gradient(135deg,#0f172a,#1e293b);border:1.5px solid rgba(56,189,248,0.45);border-radius:14px;padding:12px 14px;margin-bottom:12px;">
+            <div style="font-size:11px;font-weight:800;color:#38bdf8;margin-bottom:4px;">PLATINUM STEALTH PRIVACY</div>
+            <div style="font-size:12px;color:#cbd5e1;line-height:1.45;">Chhupi hui chats normal list se 100% gayab rahengi. Sirf <b>Search Box me Secret Code</b> daalne par khulengi aur app minimize hote hi apne-aap lock ho jayengi.</div>
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <input id="inpSecretCode" value="${curCode.replace(/"/g, "")}" placeholder="#7860" style="margin:0;flex:1;" />
+              <button class="btn btn-blue" style="width:auto;margin:0;padding:0 14px;" onclick="const v=(document.getElementById('inpSecretCode').value||'').trim();if(v.length<3){showToast('Kam se kam 3 chars rakho');return;}localStorage.setItem('vc_secret_code',v);showToast('🔐 Secret Code Saved: '+v);">Save Code</button>
+            </div>
+          </div>
+          <div class="set-group">
+            <div class="set-sec-title">Hidden Chats (${hiddenList.length})</div>
+            ${hiddenList.length ? hiddenList.map(c => `<div class="set-row" onclick="sessionStorage.setItem('vc_secret_unlocked','1');openChatRoom('${c.vaultId}')">
+              <div><div class="set-title">🕵️ ${String(c.name||c.vaultId).replace(/</g,"&lt;")}</div><div class="set-sub">Tap to open • Hidden from list</div></div>
+              <button class="chip" style="background:#334155;color:#fff;border:none;font-size:11px;" onclick="event.stopPropagation();toggleHideChat('${c.vaultId}')">Unhide</button>
+            </div>`).join("") : '<div style="padding:12px 14px;font-size:12px;color:var(--muted);">Abhi koi chat chhupi nahi hai.</div>'}
+          </div>
+          <div class="set-group" style="margin-top:10px;">
+            <div class="set-sec-title">Hide a Chat</div>
+            ${normalList.length ? normalList.map(c => `<div class="set-row">
+              <div><div class="set-title">${String(c.name||c.vaultId).replace(/</g,"&lt;")}</div><div class="set-sub">Visible in normal list</div></div>
+              <button class="chip" style="background:#0ea5e9;color:#fff;border:none;font-size:11px;font-weight:800;" onclick="toggleHideChat('${c.vaultId}')">Hide 🕵️</button>
+            </div>`).join("") : '<div style="padding:12px 14px;font-size:12px;color:var(--muted);">No normal chats found.</div>'}
+          </div>`;
+      } else if (type === "vip_plans") {
+        titleEl.textContent = "💎 Premium Plans (Razorpay)";
+        const curKey = getActivePlanKey();
+        const curInfo = VC_PLANS[curKey] || VC_PLANS.free;
+        bodyEl.innerHTML = `
+          <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(250,204,21,0.35);border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
+            <div><div style="font-size:11px;color:#94a3b8;font-weight:700;">ACTIVE PLAN</div><div style="font-size:15px;font-weight:900;color:#fde047;">${curInfo.name} (${curInfo.price})</div></div>
+            <button class="chip" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;font-size:11px;font-weight:700;" onclick="openSubPage('vip_redeem')">🎟️ Redeem Key</button>
+          </div>
+          <div style="display:grid;gap:10px;">
+            <div class="set-group" style="padding:14px;border:1.5px solid rgba(250,204,21,0.45);">
+              <div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:15px;font-weight:900;color:#fde047;">👑 Gold — 30 Days</div><div style="font-size:11.5px;color:var(--muted);">10s/1m/1h Auto-Delete • 6 Themes • 12 Doodle Walls • 24K Gold Skin &amp; Icon • Gold Stickers • Unlimited Pins</div></div><div style="font-size:18px;font-weight:900;color:#fde047;">₹199</div></div>
+              <button class="btn" style="margin-top:10px;background:linear-gradient(135deg,#facc15,#eab308);color:#1c1204;font-weight:900;" onclick="openExternalPayUrl('${VC_PLANS.gold30.url}')">💳 Buy Gold 30 Days — ₹199</button>
+            </div>
+            <div class="set-group" style="padding:14px;border:1.5px solid rgba(245,158,11,0.55);">
+              <div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:15px;font-weight:900;color:#fbbf24;">🏆 Gold — 90 Days</div><div style="font-size:11.5px;color:var(--muted);">All Gold 30d + 56 Mesh Walls • Custom Color Studio • VIP Fonts &amp; Flair • Backup Export • 24h Timer</div></div><div style="font-size:18px;font-weight:900;color:#fbbf24;">₹499</div></div>
+              <button class="btn" style="margin-top:10px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-weight:900;" onclick="openExternalPayUrl('${VC_PLANS.gold90.url}')">💳 Buy Gold 90 Days — ₹499</button>
+            </div>
+            <div class="set-group" style="padding:14px;border:1.5px solid rgba(56,189,248,0.55);">
+              <div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:15px;font-weight:900;color:#38bdf8;">💿 Platinum — 90 Days</div><div style="font-size:11.5px;color:var(--muted);">All Gold 90d + 8 Scenic Walls • Platinum Skin &amp; Icon • VIP Sounds • Ghost/Anti-SS • Intruder Logs • PRO Stickers</div></div><div style="font-size:18px;font-weight:900;color:#38bdf8;">₹799</div></div>
+              <button class="btn" style="margin-top:10px;background:linear-gradient(135deg,#0ea5e9,#0284c7);color:#fff;font-weight:900;" onclick="openExternalPayUrl('${VC_PLANS.plat90.url}')">💳 Buy Platinum 90 Days — ₹799</button>
+            </div>
+            <div class="set-group" style="padding:14px;border:1.5px solid rgba(52,211,153,0.65);">
+              <div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:15px;font-weight:900;color:#34d399;">💎 Lifetime VIP (Full App)</div><div style="font-size:11.5px;color:var(--muted);">All Features Forever + 6 VIP Luxury Walls • Diamond/Carbon/Aurora Skins • Dual PIN Decoy Vault • Disguise • 7-Day Timer</div></div><div style="font-size:18px;font-weight:900;color:#34d399;">₹2,999</div></div>
+              <button class="btn" style="margin-top:10px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:900;" onclick="openExternalPayUrl('${VC_PLANS.lifetime.url}')">💎 Get Lifetime VIP — ₹2,999</button>
+            </div>
+          </div>
+          <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:10px;">Secure Razorpay Payment • Support: Supportvaultpro369@gmail.com</div>`;
       } else if (type === "vip_redeem") {
         titleEl.textContent = "🎟️ VIP Redeem Code & Key";
         bodyEl.innerHTML = `
@@ -5247,18 +5334,13 @@
         const link = getReferralLink();
         const curSkin = appPrefs.vipAppSkin || (appPrefs.fullAppGold ? "gold" : "");
         const rewards = [
-          { id: "stk_vip", refs: 3, cost: 100, icon: "✨", name: "1. Gold VIP Sticker Pack (3 Referrals)", desc: "👥 3 Friends invite par khulega • 6 Gold SVG Stickers", act: "useVipReward('stk_vip')", btnLbl: "Use Now →" },
-          { id: "thm_gold", refs: 10, cost: 150, icon: "🏆", name: "2. 4 Pure Gold Themes + 4 Gold Bubbles (10 Referrals)", desc: "👥 10 Friends par 4 Gold Themes + 4 Pure Gold Bubbles khulenge!", act: "useVipReward('thm_gold')", btnLbl: "Open Gold Studio →" },
-          { id: "pro_1m", refs: 25, cost: 250, icon: "👑", name: "3. Full App 24K Gold VIP (25 Referrals)", desc: "👥 25 Friends invite par PURI APP 24K Gold ho jayegi!", act: "useVipReward('pro_1m')", btnLbl: curSkin === "gold" ? "Normal Mode" : "Make Gold 👑" },
-          { id: "vip_platinum", refs: 50, cost: 500, icon: "💿", name: "4. Liquid Platinum VIP + App Logo (50 Referrals)", desc: "👥 50 Friends par Puri App Platinum + Platinum Logo + 50+ Themes!", act: "useVipReward('vip_platinum')", btnLbl: curSkin === "platinum" ? "Normal Mode" : "Platinum 💿" },
-          { id: "vip_carbon", refs: 40, cost: 400, icon: "🛡️", name: "4. Stealth Carbon + Cyber Holo (40 Referrals)", desc: "👥 40 Friends invite par Carbon Fiber + Laser Holo App!", act: "useVipReward('vip_carbon')", btnLbl: curSkin === "carbon" ? "Normal Mode" : "Carbon Holo ⚡" },
-          { id: "vip_aurora", refs: 60, cost: 600, icon: "🌌", name: "5. Live Moving Aurora Theme (60 Referrals)", desc: "👥 60 Friends invite par Chalti hui Northern Lights App!", act: "useVipReward('vip_aurora')", btnLbl: curSkin === "aurora" ? "Normal Mode" : "Live Aurora 🌌" },
-          { id: "vip_diamond", refs: 80, cost: 800, icon: "💎", name: "6. Black Diamond & Liquid Prism (80 Referrals)", desc: "👥 80 Friends invite par Jet-Black Diamond Crystal App!", act: "useVipReward('vip_diamond')", btnLbl: curSkin === "diamond" ? "Normal Mode" : "Black Diamond 💎" },
-          { id: "vip_vault", refs: 100, cost: 1000, icon: "💠", name: "7. Legend Badge + Backup & Disguise (100 Referrals)", desc: "👥 100 Friends par 💎 Legend Badge + Backup + App Disguise", act: "useVipReward('vip_vault')", btnLbl: "Activate 💠" },
-          { id: "vip_particles", refs: 120, cost: 1200, icon: "✨", name: "8. Live Chat Particle Effects (120 Referrals)", desc: "👥 120 Friends par Gold Sparkles, Diamond Snow & Matrix Rain", act: "useVipReward('vip_particles')", btnLbl: "Try Particles ✨" },
-          { id: "vip_fonts", refs: 150, cost: 1500, icon: "✍️", name: "9. VIP Font Styles & Name Flair (150 Referrals)", desc: "👥 150 Friends par Royal, Cyber, Script Fonts + Boss Flair", act: "useVipReward('vip_fonts')", btnLbl: "Try Fonts ✍️" },
-          { id: "vip_sounds", refs: 180, cost: 1800, icon: "🔊", name: "10. VIP Sound & Ringtone Pack (180 Referrals)", desc: "👥 180 Friends par Crystal, Cyber & Royal Chime Tones", act: "useVipReward('vip_sounds')", btnLbl: "Try Sounds 🔊" },
-          { id: "vip_timer", refs: 200, cost: 2000, icon: "⏱️", name: "11. Extended 24h / 7-Day Auto-Delete (200 Referrals)", desc: "👥 200 Friends par 12h, 24h & 7 Days Auto-Delete Timer", act: "useVipReward('vip_timer')", btnLbl: "Set Timer ⏱️" }
+          { id: "ref_pins", refs: 1, cost: 50, icon: "📌", name: "1. +2 Extra Pinned Chats (1 Referral)", desc: "👥 1 Friend invite par Free limit 3 se 5 chats ho jayegi", act: "useVipReward('ref_pins')", btnLbl: "Activate 📌" },
+          { id: "stk_vip", refs: 3, cost: 100, icon: "✨", name: "2. Gold VIP Sticker Pack + Badge (3 Referrals)", desc: "👥 3 Friends par 6 Gold Stickers + ✨ Ambassador Badge", act: "useVipReward('stk_vip')", btnLbl: "Use Now →" },
+          { id: "gold_3d", refs: 7, cost: 150, icon: "⏱️", name: "3. 3-Day Gold Plan Trial FREE (7 Referrals)", desc: "👥 7 Friends par 3 din ke liye 24K Gold VIP FREE trial!", act: "useVipReward('gold_3d')", btnLbl: "Start 3d Trial" },
+          { id: "ref_wall", refs: 12, cost: 200, icon: "🎨", name: "4. Exclusive Referral Wallpapers (12 Referrals)", desc: "👥 12 Friends par 2 Special Referral Wallpapers + Bubble", act: "useVipReward('ref_wall')", btnLbl: "Apply Theme" },
+          { id: "pro_1m", refs: 25, cost: 250, icon: "👑", name: "5. 1-Month Gold Plan FREE — ₹199 Value (25 Referrals)", desc: "👥 25 Friends par poora 30 Days Gold Plan bilkul FREE!", act: "useVipReward('pro_1m')", btnLbl: "Activate 30d 👑" },
+          { id: "ref_coupon", refs: 50, cost: 500, icon: "🎟️", name: "6. ₹150 Discount Coupon (50 Referrals)", desc: "👥 50 Friends par Gold 90d / Platinum 90d par ₹150 OFF coupon", act: "useVipReward('ref_coupon')", btnLbl: "Get Coupon" },
+          { id: "plat_5d", refs: 70, cost: 700, icon: "💿", name: "7. 5-Day Platinum Plan Trial FREE (70 Referrals)", desc: "👥 70 Friends par 5 din ke liye Liquid Platinum VIP trial!", act: "useVipReward('plat_5d')", btnLbl: "Start 5d Trial 💿" }
         ];
         bodyEl.innerHTML = `
           <div style="background:linear-gradient(90deg,#fef08a,#fde047);color:#451a03;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:space-between;border:1px solid #f59e0b;">
@@ -5431,23 +5513,28 @@
           </div>`;
       } else if (type === "vip_timer_page") {
         titleEl.textContent = "⏱️ VIP Auto-Delete Vault Timer";
-        const curT = appPrefs.defaultTtl || 14400000;
+        const curT = appPrefs.defaultTtl || 25200000;
         const timers = [
-          { ms: 10000, name: "10 Seconds", desc: "Ultra-fast self-destruct (Spy mode)" },
-          { ms: 60000, name: "1 Minute", desc: "Quick private chat wipe" },
-          { ms: 3600000, name: "1 Hour", desc: "Short-term encrypted messages" },
-          { ms: 14400000, name: "4 Hours (Default)", desc: "Standard VaultChat protection" },
-          { ms: 43200000, name: "12 Hours (VIP)", desc: "Half-day extended retention" },
-          { ms: 86400000, name: "24 Hours (VIP)", desc: "Full 1-day auto-delete timer" },
-          { ms: 604800000, name: "7 Days (Legend VIP)", desc: "Maximum 1-week retention" }
+          { ms: 25200000, name: "7 Hours (Free)", desc: "Standard free auto-delete timer", req: 0 },
+          { ms: 43200000, name: "12 Hours (Free)", desc: "Extended free auto-delete timer", req: 0 },
+          { ms: 10000, name: "10 Seconds (Gold 30d)", desc: "Ultra-fast self-destruct • ₹199+", req: 1 },
+          { ms: 60000, name: "1 Minute (Gold 30d)", desc: "Quick private chat wipe • ₹199+", req: 1 },
+          { ms: 3600000, name: "1 Hour (Gold 30d)", desc: "Short-term encrypted messages • ₹199+", req: 1 },
+          { ms: 86400000, name: "24 Hours (Gold 90d)", desc: "Full 1-day auto-delete • ₹499+", req: 2 },
+          { ms: 604800000, name: "7 Days (Lifetime VIP)", desc: "Maximum 1-week retention • ₹2,999", req: 4 }
         ];
         bodyEl.innerHTML = `
           <div class="set-group">
             <div class="set-sec-title">Set Default Auto-Delete for All Chats</div>
-            ${timers.map(tm => `<div class="set-row" onclick="setExtendedDefaultTtl(${tm.ms},'${tm.name}');openSubPage('vip_timer_page',false);">
+            ${timers.map(tm => {
+              const ok = hasPlanRank(tm.req);
+              const act = ok ? `setExtendedDefaultTtl(${tm.ms},'${tm.name}');openSubPage('vip_timer_page',false);` : `promptPlanUpgrade(${tm.req},'Auto-Delete: ${tm.name}');`;
+              const badge = !ok ? '🔒 Upgrade' : (curT===tm.ms ? '✓ Active' : 'Set');
+              return `<div class="set-row" onclick="${act}">
               <div><div class="set-title">${tm.name}</div><div class="set-sub">${tm.desc}</div></div>
-              <span style="font-weight:900;color:${curT===tm.ms?'var(--accent)':'var(--muted)'};">${curT===tm.ms?'✓ Active':'Set'}</span>
-            </div>`).join("")}
+              <span style="font-weight:900;color:${!ok?'#fbbf24':(curT===tm.ms?'var(--accent)':'var(--muted)')};">${badge}</span>
+            </div>`;
+            }).join("")}
           </div>`;
       } else if (type === "policy") {
         openInAppBrowser("home");
@@ -5554,6 +5641,9 @@
       }
     }
     function selectTheme(id) {
+      if (!["classic", "spring", "winter", "lavender", "study", "rose", "love"].includes(id) && !hasPlanRank(1)) {
+        promptPlanUpgrade(1, 'Premium Color Theme'); return;
+      }
       appPrefs.themeId = id;
       const th = THEMES.find(t => t.id === id);
       if (th) appPrefs.wallCss = th.wall;
@@ -5575,7 +5665,7 @@
       selectWallpaper(w.css);
       showToast("🖼️ Wallpaper: " + w.name);
     }
-    function applyCustomColorDoodleWall() {
+    function applyCustomColorDoodleWall() { if (!hasPlanRank(2)) { promptPlanUpgrade(2, "Custom Color + Doodle Studio"); return; } 
       const c1 = (document.getElementById("wcCol1") || {}).value || "#8bc197";
       const c2 = (document.getElementById("wcCol2") || {}).value || "#4c8c74";
       const patKey = (document.getElementById("wcPat") || {}).value || "animals";
@@ -6823,7 +6913,9 @@
       if (!box) return;
       const q = (document.getElementById("chatSearchInput").value || "").toLowerCase();
       const srcContacts = isDecoyMode ? getDecoyContacts() : contacts;
-      const visible = srcContacts.filter(c => !String(c.vaultId).startsWith("SAVED-") && !c.archived);
+      if (typeof checkSecretSearchTrigger === "function" && checkSecretSearchTrigger(q)) return;
+      const _hidIds = (typeof getHiddenChatIds === "function") ? getHiddenChatIds() : [];
+      const visible = srcContacts.filter(c => !String(c.vaultId).startsWith("SAVED-") && !c.archived && !_hidIds.includes(c.vaultId));
       const directList = visible.filter(c => !String(c.vaultId).startsWith("GRP-"));
       const groupList = visible.filter(c => String(c.vaultId).startsWith("GRP-"));
 
@@ -8630,9 +8722,124 @@
       });
     })();
     const ALL_EMOJIS = EMOJI_GROUPS.flatMap(g => g.items);
-    var VIP_LOCK_ENFORCED = false; // Set to true later when ready to lock Gold VIP behind VaultPoints
+    // === SECRET HIDDEN CHAT VAULT (PLATINUM ₹799) ===
+    function getHiddenChatIds() {
+      try { return JSON.parse(localStorage.getItem("vc_hidden_chats") || "[]"); } catch (_e) { return []; }
+    }
+    function setHiddenChatIds(arr) {
+      localStorage.setItem("vc_hidden_chats", JSON.stringify(arr));
+    }
+    function getSecretVaultCode() {
+      return (localStorage.getItem("vc_secret_code") || "#7860").trim();
+    }
+    function toggleHideChat(vaultId) {
+      if (!hasPlanRank(3)) { promptPlanUpgrade(3, "Secret Hidden Chat Vault"); return; }
+      let arr = getHiddenChatIds();
+      if (arr.includes(vaultId)) {
+        arr = arr.filter(x => x !== vaultId);
+        showToast("Chat normal list me wapas aa gayi!");
+      } else {
+        arr.push(vaultId);
+        showToast("🕵️ Chat ab Secret Vault me chhup gayi!");
+      }
+      setHiddenChatIds(arr);
+      if (typeof renderChatList === "function") renderChatList();
+      if (currentSubPage === "secret_vault") openSubPage("secret_vault", false);
+    }
+    function checkSecretSearchTrigger(val) {
+      const clean = (val || "").trim();
+      if (clean && clean === getSecretVaultCode()) {
+        const inp = document.getElementById("chatSearchInput");
+        if (inp) inp.value = "";
+        if (!hasPlanRank(3)) { promptPlanUpgrade(3, "Secret Hidden Chat Vault"); return true; }
+        sessionStorage.setItem("vc_secret_unlocked", "1");
+        openSubPage("secret_vault", true);
+        return true;
+      }
+      return false;
+    }
+    document.addEventListener("visibilitychange", function() {
+      if (document.hidden && sessionStorage.getItem("vc_secret_unlocked") === "1") {
+        sessionStorage.removeItem("vc_secret_unlocked");
+        if (currentSubPage === "secret_vault") {
+          try { closeSubPage(); } catch (_e) {}
+        }
+      }
+    });
+
+    var VIP_LOCK_ENFORCED = true; // Live 4-Tier Razorpay Plan Locks Active
+    const VC_PLANS = {
+      free:     { rank: 0, name: "Free Plan",             price: "₹0",     days: 0,   url: "" },
+      gold30:   { rank: 1, name: "Gold Plan (30 Days)",   price: "₹199",   days: 30,  url: "https://rzp.io/rzp/e3w1gIfT" },
+      gold90:   { rank: 2, name: "Gold Plan (90 Days)",   price: "₹499",   days: 90,  url: "https://rzp.io/rzp/wgaEZEd" },
+      plat90:   { rank: 3, name: "Platinum (90 Days)",    price: "₹799",   days: 90,  url: "https://rzp.io/rzp/3Z3jhkX" },
+      lifetime: { rank: 4, name: "Lifetime VIP",          price: "₹2,999", days: 0,   url: "https://rzp.io/rzp/O8vaYhMZ" }
+    };
+    const VC_PLAN_BY_RANK = ["free", "gold30", "gold90", "plat90", "lifetime"];
+    function getActivePlanKey() {
+      const k = localStorage.getItem("vc_plan_tier") || "free";
+      const info = VC_PLANS[k];
+      if (!info || k === "free") return "free";
+      if (k === "lifetime") return "lifetime";
+      const exp = Number(localStorage.getItem("vc_plan_expiry") || "0");
+      if (exp > 0 && Date.now() > exp) {
+        localStorage.setItem("vc_plan_tier", "free");
+        localStorage.removeItem("vc_plan_expiry");
+        return "free";
+      }
+      return k;
+    }
+    function getActivePlanRank() {
+      if (!VIP_LOCK_ENFORCED) return 4;
+      return (VC_PLANS[getActivePlanKey()] || VC_PLANS.free).rank;
+    }
+    function hasPlanRank(minRank) {
+      if (!VIP_LOCK_ENFORCED) return true;
+      return getActivePlanRank() >= minRank;
+    }
+    function setActivePlanTier(planKey) {
+      const info = VC_PLANS[planKey];
+      if (!info) return;
+      localStorage.setItem("vc_plan_tier", planKey);
+      if (info.rank >= 1) localStorage.setItem("vc_pro_unlocked", "1");
+      if (info.days > 0) {
+        localStorage.setItem("vc_plan_expiry", String(Date.now() + info.days * 86400000));
+      } else {
+        localStorage.setItem("vc_plan_expiry", "0");
+      }
+    }
+    function openExternalPayUrl(url) {
+      if (!url) return;
+      try {
+        if (window.VaultBridge && window.VaultBridge.openExternalUrl) {
+          window.VaultBridge.openExternalUrl(url);
+          return;
+        }
+      } catch (_e) {}
+      try { window.open(url, "_blank", "noopener"); } catch (_e) { location.href = url; }
+    }
+    function promptPlanUpgrade(minRank, featureName) {
+      const key = VC_PLAN_BY_RANK[Math.min(Math.max(minRank, 1), 4)];
+      const p = VC_PLANS[key];
+      const existing = document.getElementById("vcUpgradeModal");
+      if (existing) existing.remove();
+      const wrap = document.createElement("div");
+      wrap.id = "vcUpgradeModal";
+      wrap.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,0.82);display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(6px);";
+      wrap.onclick = function(e) { if (e.target === wrap) wrap.remove(); };
+      wrap.innerHTML = `<div style="width:100%;max-width:360px;background:#0f172a;border:1.5px solid rgba(250,204,21,0.5);border-radius:20px;padding:20px 18px;color:#f8fafc;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.65);">
+        <div style="font-size:32px;margin-bottom:6px;">👑</div>
+        <div style="font-size:17px;font-weight:900;color:#fde047;margin-bottom:6px;">${featureName || "Premium Feature"}</div>
+        <div style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:14px;">Ye feature <b>${p.name} (${p.price})</b> ya usse upar ke plan me unlock hota hai.</div>
+        <button onclick="openExternalPayUrl('${p.url}');document.getElementById('vcUpgradeModal').remove();" style="width:100%;padding:13px;border:none;border-radius:14px;background:linear-gradient(135deg,#facc15,#eab308);color:#1c1204;font-size:14.5px;font-weight:900;cursor:pointer;margin-bottom:8px;">💳 Unlock ${p.name} — ${p.price}</button>
+        <button onclick="document.getElementById('vcUpgradeModal').remove();if(typeof openSubPage==='function')openSubPage('vip_plans');" style="width:100%;padding:10px;border:1px solid rgba(148,163,184,0.35);border-radius:12px;background:rgba(30,41,59,0.7);color:#e2e8f0;font-size:12.5px;font-weight:700;cursor:pointer;margin-bottom:6px;">Compare All 4 Plans (₹199 – ₹2,999)</button>
+        <button onclick="document.getElementById('vcUpgradeModal').remove();" style="background:none;border:none;color:#94a3b8;font-size:12px;font-weight:700;padding:6px;cursor:pointer;">Close</button>
+      </div>`;
+      document.body.appendChild(wrap);
+    }
     function isUserPremium() {
       if (!VIP_LOCK_ENFORCED) return true;
+      if (getActivePlanRank() >= 1) return true;
       if (localStorage.getItem("vc_pro_unlocked") === "1") return true;
       const st = (typeof getReferralState === "function") ? getReferralState() : { redeemed: [] };
       return Array.isArray(st.redeemed) && st.redeemed.includes("pro_1m");
@@ -8644,7 +8851,7 @@
         const st = (typeof getReferralState === "function") ? getReferralState() : { redeemed: [] };
         return isUserPremium() || (Array.isArray(st.redeemed) && st.redeemed.includes("stk_vip"));
       }
-      if (pk.unlockType === "pro") return isUserPremium();
+      if (pk.unlockType === "pro") return hasPlanRank(3);
       if (pk.unlockType === "ref") {
         const st = (typeof getReferralState === "function") ? getReferralState() : { invitedCount: 0 };
         return (st.invitedCount || 0) >= (pk.reqRefs || 50);
@@ -8653,6 +8860,10 @@
     }
     function setVipAppSkin(skinName, toastMsg) {
       const cur = appPrefs.vipAppSkin || (appPrefs.fullAppGold ? "gold" : "");
+      if (cur !== skinName) {
+        const reqRank = (skinName === "gold") ? 1 : (skinName === "platinum" ? 3 : 4);
+        if (!hasPlanRank(reqRank)) { promptPlanUpgrade(reqRank, skinName.toUpperCase() + " VIP Skin"); return; }
+      }
       const next = (cur === skinName) ? "" : skinName;
       appPrefs.vipAppSkin = next;
       appPrefs.fullAppGold = (next === "gold");
@@ -8679,6 +8890,7 @@
       setVipAppSkin("gold", "👑 Puri App 24K Gold VIP ho gayi!");
     }
     function applyPureGoldTheme(themeId, meCol, themCol) {
+      if (!hasPlanRank(1)) { promptPlanUpgrade(1, '24K Pure Gold Theme'); return; }
       const th = THEMES.find(x => x.id === themeId);
       appPrefs.themeId = themeId;
       if (th && th.wall) appPrefs.wallCss = th.wall;
@@ -9025,7 +9237,7 @@
     function redeemVipKeyCode() {
       const inp = document.getElementById("inpVipRedeemKey");
       const code = inp ? inp.value.trim().toUpperCase() : "";
-      const staticValid = ["GOLD-VIP-2026", "PLATINUM-PRO-30", "VAULT-LIFETIME"];
+      const staticValid = ["GOLD-VIP-2026", "GOLD30-2026", "GOLD90-2026", "PLAT90-2026", "PLATINUM-PRO-30", "LIFE-VIP-2026", "VAULT-LIFETIME"];
       let ok = staticValid.includes(code);
       if (!ok && /^VCVIP-[A-Z0-9]{4}-\d{4}$/.test(code)) {
         const parts = code.split("-");
@@ -9036,7 +9248,11 @@
       if (!ok) { showToast("❌ Invalid VIP Code"); return; }
       localStorage.setItem("vc_pro_unlocked", "1");
       if (inp) inp.value = "";
-      showToast("👑 VIP Unlocked! Enjoy All Gold & Platinum Features!");
+      if (code.includes("LIFE")) setActivePlanTier("lifetime");
+      else if (code.includes("PLAT")) setActivePlanTier("plat90");
+      else if (code.includes("GOLD90")) setActivePlanTier("gold90");
+      else setActivePlanTier("gold30");
+      showToast("👑 Plan Unlocked: " + VC_PLANS[getActivePlanKey()].name + "!");
       openSubPage(currentSubPage || "vip_power", false);
     }
 
@@ -9068,36 +9284,49 @@
         showToast("⚠️ Backup export failed");
       }
     }
+    function grantTrialPlan(planKey, days, label) {
+      const info = VC_PLANS[planKey];
+      if (!info) return;
+      const newExp = Date.now() + (days * 86400000);
+      const curRank = getActivePlanRank();
+      const curExp = Number(localStorage.getItem("vc_plan_expiry") || "0");
+      if (curRank > info.rank || (planKey !== "lifetime" && localStorage.getItem("vc_plan_tier") === "lifetime")) {
+        showToast("Aapke paas pehle se higher plan active hai!");
+        return;
+      }
+      localStorage.setItem("vc_plan_tier", planKey);
+      localStorage.setItem("vc_pro_unlocked", "1");
+      localStorage.setItem("vc_plan_expiry", String(Math.max(curExp, newExp)));
+      showToast(label);
+    }
     function useVipReward(id) {
-      if (id === "stk_vip") {
-        showToast("✨ Gold VIP Royalty Stickers Ready! Kisi bhi chat mein 😊 dabakar Stickers kholein.");
-        openSubPage("chat_stickers_emoji", true);
-      } else if (id === "thm_gold") {
-        applyRoyalGoldVipTheme();
-      } else if (id === "pro_1m") {
-        setVipAppSkin("gold", "👑 Puri App 24K Gold VIP ho gayi!");
-      } else if (id === "vip_platinum") {
-        setVipAppSkin("platinum", "💿 Liquid Platinum VIP + Platinum Logo Active!");
-      } else if (id === "vip_carbon") {
-        setVipAppSkin("carbon", "🛡️ Stealth Carbon + Cyber Holo App Active!");
-      } else if (id === "vip_aurora") {
-        setVipAppSkin("aurora", "🌌 Live Moving Aurora App Active!");
-      } else if (id === "vip_diamond") {
-        setVipAppSkin("diamond", "💎 Black Diamond & Liquid Prism App Active!");
-      } else if (id === "vip_vault") {
-        appPrefs.legendBadge = true;
+      if (id === "ref_pins") {
+        localStorage.setItem("vc_extra_pins", "2");
+        showToast("📌 +2 Extra Pinned Chats unlocked! (Max 5 chats)");
+      } else if (id === "stk_vip") {
+        appPrefs.ambassadorBadge = true;
         localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
-        exportVaultChatBackup();
-        showToast("💠 Legend Diamond Badge Active!");
-        setTimeout(() => openAppDisguiseModal(), 600);
-      } else if (id === "vip_particles") {
-        openSubPage("vip_particles_page", true);
-      } else if (id === "vip_fonts") {
-        openSubPage("vip_fonts_page", true);
-      } else if (id === "vip_sounds") {
-        openSubPage("vip_sounds_page", true);
-      } else if (id === "vip_timer") {
-        openSubPage("vip_timer_page", true);
+        showToast("✨ Gold VIP Stickers + Ambassador Badge Ready!");
+        openSubPage("chat_stickers_emoji", true);
+      } else if (id === "gold_3d") {
+        grantTrialPlan("gold30", 3, "⏱️ 3-Day Gold VIP Trial Activated!");
+        setVipAppSkin("gold", "👑 3-Day Gold VIP Skin Active!");
+      } else if (id === "ref_wall") {
+        appPrefs.themeId = "gold_champagne";
+        appPrefs.bubbleStyle = "goldglass";
+        localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
+        if (typeof applyThemeAndWall === "function") applyThemeAndWall();
+        showToast("🎨 Exclusive Referral Theme & Bubble Applied!");
+      } else if (id === "pro_1m") {
+        grantTrialPlan("gold30", 30, "👑 1-Month Gold Plan (₹199) Activated FREE!");
+        setVipAppSkin("gold", "👑 Full App 24K Gold VIP Active (30 Days)!");
+      } else if (id === "ref_coupon") {
+        const msg = "Coupon: REF150OFF — Supportvaultpro369@gmail.com par bhej kar Gold 90d / Platinum 90d par ₹150 OFF lein!";
+        try { navigator.clipboard.writeText("REF150OFF"); } catch (_e) {}
+        alert("🎟️ ₹150 Discount Coupon: REF150OFF\n\n" + msg);
+      } else if (id === "plat_5d") {
+        grantTrialPlan("plat90", 5, "💿 5-Day Platinum VIP Trial Activated FREE!");
+        setVipAppSkin("platinum", "💿 Liquid Platinum VIP Trial Active (5 Days)!");
       }
     }
     function renderChatParticles(mode) {
@@ -9123,6 +9352,10 @@
       layer.innerHTML = html;
     }
     function setChatParticle(mode) {
+      if (mode && mode !== "none") {
+        const _req = (mode === "gold") ? 1 : 3;
+        if (!hasPlanRank(_req)) { promptPlanUpgrade(_req, 'Live Chat Particle Effect'); return; }
+      }
       appPrefs.chatParticle = mode;
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
       renderChatParticles(mode);
@@ -9130,6 +9363,9 @@
       if (currentSubPage === "chat") openSubPage("chat", false);
     }
     function setVipFontStyle(fontId) {
+      if (fontId && fontId !== "classic" && !hasPlanRank(2)) {
+        promptPlanUpgrade(2, 'VIP Font Style'); return;
+      }
       appPrefs.vipFont = fontId || "classic";
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
       if (typeof applyThemeAndWall === "function") applyThemeAndWall();
@@ -9137,12 +9373,19 @@
       if (currentSubPage === "chat") openSubPage("chat", false);
     }
     function setVipFlair(flair) {
+      if (flair) {
+        const _req = flair.includes("Legend") ? 4 : 2;
+        if (!hasPlanRank(_req)) { promptPlanUpgrade(_req, 'VIP Name Flair'); return; }
+      }
       appPrefs.vipFlair = flair || "";
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
       showToast(flair ? ("👑 Name Flair: " + flair) : "Flair Removed");
       if (currentSubPage === "chat") openSubPage("chat", false);
     }
     function setVipSoundPack(pack) {
+      if (pack && pack !== "default" && !hasPlanRank(3)) {
+        promptPlanUpgrade(3, 'VIP Sound Pack'); return;
+      }
       appPrefs.vipSoundPack = pack || "";
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
       if (typeof playVcSound === "function") playVcSound("recv");
@@ -9150,6 +9393,10 @@
       if (currentSubPage === "chat") openSubPage("chat", false);
     }
     function setExtendedDefaultTtl(ms, label) {
+      const _m = Number(ms);
+      if (_m === 604800000 && !hasPlanRank(4)) { promptPlanUpgrade(4, '7-Day Auto-Delete Timer'); return; }
+      if (_m === 86400000 && !hasPlanRank(2)) { promptPlanUpgrade(2, '24-Hour Auto-Delete Timer'); return; }
+      if (_m < 25200000 && !hasPlanRank(1)) { promptPlanUpgrade(1, 'Fast Auto-Delete (10s / 1m / 1h)'); return; }
       appPrefs.defaultTtl = ms;
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
       if (Array.isArray(contacts)) {
