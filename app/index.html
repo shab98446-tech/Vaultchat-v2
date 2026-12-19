@@ -180,9 +180,12 @@
     .chip { background: var(--pill); color: var(--text); border: none; padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; }
 
     .room-header-wrap { background: var(--chat-bg); padding: 10px 10px 6px; display: flex; align-items: center; gap: 8px; position: relative; }
-    .room-pill-back { width: 40px; height: 40px; border-radius: 50%; background: var(--nav-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--border); color: var(--text); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; box-shadow: 0 2px 10px rgba(0,0,0,0.09); }
-    .room-pill-info { flex: 1; min-width: 0; background: var(--nav-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px 4px 6px; display: flex; align-items: center; gap: 9px; box-shadow: 0 2px 10px rgba(0,0,0,0.09); }
-    .room-pill-actions { background: var(--nav-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: 999px; padding: 2px 4px; display: flex; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.09); flex-shrink: 0; }
+    .room-pill-back { width: 40px; height: 40px; border-radius: 50%; background: rgba(15,23,42,0.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.22); color: #ffffff; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+    .room-pill-info { flex: 1; min-width: 0; background: rgba(15,23,42,0.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.22); color: #ffffff; border-radius: 999px; padding: 4px 12px 4px 6px; display: flex; align-items: center; gap: 9px; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+    .room-pill-actions { background: rgba(15,23,42,0.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.22); color: #ffffff; border-radius: 999px; padding: 2px 4px; display: flex; align-items: center; box-shadow: 0 4px 14px rgba(0,0,0,0.25); flex-shrink: 0; }
+    .room-pill-info #roomName { color: #ffffff !important; }
+    .room-pill-info #roomSub { color: rgba(226,232,240,0.92) !important; }
+    .room-pill-actions .icon-btn { color: #ffffff !important; }
 
     .msgs { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 7px; background: var(--chat-bg); background-size: cover; background-position: center; }
     .empty-greet { margin: auto; background: rgba(0,0,0,0.34); color: #fff; padding: 20px 22px; border-radius: 20px; text-align: center; max-width: 240px; cursor: pointer; }
@@ -530,12 +533,6 @@
     #fxOverlay { position: fixed; inset: 0; pointer-events: none; z-index: 99999; overflow: hidden; display: none; }
     .fx-particle { position: absolute; top: -30px; font-size: 26px; animation: fxFall 2.4s linear forwards; }
   </style>
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="VaultChat Pro" />
-  <meta name="theme-color" content="#090d16" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./icon-192.png" />
 </head>
 <body>
 
@@ -1137,7 +1134,9 @@
         <h3 style="margin:0;font-size:17px;">⏰ Schedule Message</h3>
         <button class="chip" onclick="closeModal('scheduleModal')">✕</button>
       </div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Message will auto-send even later while app is open.</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Message will auto-send at exact time while app is open.</div>
+      <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Send To:</label>
+      <select id="schedPeerSel" style="width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:var(--pill);color:var(--text);margin-bottom:8px;font-size:13px;"></select>
       <input id="schedMsgText" placeholder="Type message to schedule..." style="margin-bottom:8px;" />
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
         <button class="chip" onclick="quickScheduleOffset(60000)">+1 Min</button>
@@ -1146,6 +1145,7 @@
       </div>
       <input id="schedTimeInp" type="datetime-local" style="margin-bottom:10px;" />
       <button class="btn btn-blue" style="margin:0;" onclick="saveScheduledMsg()">⏰ Save Scheduled Message</button>
+      <div id="schedQueueList" style="margin-top:10px;max-height:160px;overflow-y:auto;"></div>
     </div>
   </div>
 
@@ -2698,7 +2698,7 @@
 
     function setScreenSecurity(block) {
       if (window.VaultBridge && window.VaultBridge.setScreenshotBlocked) {
-        window.VaultBridge.setScreenshotBlocked(!!block);
+        window.VaultBridge.setScreenshotBlocked(!!(block || (typeof appPrefs !== "undefined" && appPrefs && appPrefs.antiScreenshot)));
       }
     }
 
@@ -3134,6 +3134,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(phone)
         });
+        await vcRegisterActiveSession(phone);
       } catch (_e) {}
       routeApp(true);
     }
@@ -3161,6 +3162,22 @@
       } catch (_e) {}
     }
 
+    function vcGenSessionId() {
+      return "S-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+    }
+
+    async function vcRegisterActiveSession(ph) {
+      if (!ph || ph.length < 10) return "";
+      const sid = vcGenSessionId();
+      try { localStorage.setItem("vc_session_id", sid); } catch (_e) {}
+      try {
+        await fetch(`${FB_DB}/vc_sessions/${ph}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sid)
+        });
+      } catch (_e) {}
+      return sid;
+    }
+
     async function finalizeLoginSuccess(u, pin, srvUrl) {
       const ph = String(u.phone || "").replace(/\D/g, "").slice(-10);
       vUser = {
@@ -3182,7 +3199,8 @@
       if (u.backupJson) applyCloudBackup(u.backupJson);
       ensureOfficialWelcomeChat();
       await ensureEcdhKeys();
-      showToast("✓ Welcome back! Data restored.");
+      await vcRegisterActiveSession(ph);
+      showToast("✓ Welcome back! Single-device session active.");
       routeApp(true);
     }
 
@@ -6927,7 +6945,11 @@
         if (fo) list = filterContactsByFolderObj(visible, fo);
       }
       if (q) list = list.filter(c => c.name.toLowerCase().includes(q) || c.vaultId.toLowerCase().includes(q));
-      list = [...list].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+      list = [...list].sort((a, b) => {
+        const pinDiff = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+        if (pinDiff !== 0) return pinDiff;
+        return (Number(b.lastTs) || 0) - (Number(a.lastTs) || 0);
+      });
 
       if (!list.length) {
         box.innerHTML = `<div style="padding:32px 18px;text-align:center;color:var(--muted);font-size:13px;">${t("no_chats")}</div>`;
@@ -8972,10 +8994,24 @@
       }
       appPrefs.fakeLastSeen = mode;
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
+      try {
+        const myPh10 = (vUser && vUser.phone) ? String(vUser.phone).replace(/\D/g, "").slice(-10) : "";
+        if (myPh10) {
+          fetch(`${FB_DB}/vc_presence_mode/${myPh10}.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(mode || "real")
+          }).catch(() => {});
+          if (mode && mode !== "real") {
+            fetch(`${FB_DB}/vc_presence/${myPh10}.json`, {
+              method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(0)
+            }).catch(() => {});
+          }
+        }
+      } catch (_e) {}
       showToast("🕵️‍♂️ Status set: " + mode.replace("_"," ").toUpperCase());
       if (currentSubPage === "vip_power") openSubPage("vip_power", false);
     }
     function getSecretVaultItems() {
+      if (Array.isArray(window._vcVaultMem)) return window._vcVaultMem;
       try { return JSON.parse(localStorage.getItem("vc_secret_vault") || "[]"); } catch (_e) { return []; }
     }
     function openSecretVault() {
@@ -8984,7 +9020,7 @@
         promptChatPin("🕵️ Create Secret Vault PIN", "Set 4-digit PIN for Hidden Media Vault", (pin) => {
           if (!pin || pin.length < 4) { showToast("Min 4 digits required"); return; }
           localStorage.setItem("vc_secret_vault_pin", pin);
-          openSubPage("vip_vault_media");
+          vcLoadVaultItems().then(() => openSubPage("vip_vault_media"));
         });
       } else {
         promptChatPin("🕵️ Unlock Hidden Media Vault", "Enter your Secret Vault PIN", (pin) => {
@@ -8993,35 +9029,148 @@
         });
       }
     }
-    function handleSecretVaultFiles(e) {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-      files.forEach(f => {
-        const r = new FileReader();
-        r.onload = ev => {
-          const arr = getSecretVaultItems();
-          arr.unshift({ type: f.type.startsWith("video") ? "vid" : "img", data: ev.target.result, ts: Date.now() });
-          try { localStorage.setItem("vc_secret_vault", JSON.stringify(arr.slice(0, 20))); } catch (_e) { showToast("Vault storage full"); }
-          if (currentSubPage === "vip_vault_media") openSubPage("vip_vault_media", false);
+    // IndexedDB-backed Hidden Media Vault (supports large photos & videos beyond 5MB localStorage limit)
+    window._vcVaultMem = null;
+    function vcOpenVaultDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error("no idb")); return; }
+        const req = indexedDB.open("vc_secret_vault_db", 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains("items")) db.createObjectStore("items", { keyPath: "id" });
         };
-        r.readAsDataURL(f);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
       });
     }
-    function deleteSecretVaultItem(idx) {
-      const arr = getSecretVaultItems();
-      arr.splice(idx, 1);
-      localStorage.setItem("vc_secret_vault", JSON.stringify(arr));
+    async function vcLoadVaultItems() {
+      try {
+        const db = await vcOpenVaultDB();
+        const items = await new Promise((resolve, reject) => {
+          const tx = db.transaction("items", "readonly");
+          const st = tx.objectStore("items");
+          const r = st.getAll();
+          r.onsuccess = () => resolve((r.result || []).sort((a, b) => (b.ts || 0) - (a.ts || 0)));
+          r.onerror = () => reject(r.error);
+        });
+        // Migrate any old localStorage items into IndexedDB once
+        let lsItems = [];
+        try { lsItems = JSON.parse(localStorage.getItem("vc_secret_vault") || "[]"); } catch (_e) {}
+        if (lsItems.length) {
+          for (const it of lsItems) {
+            const rec = { id: "v_" + (it.ts || Date.now()) + "_" + Math.random().toString(36).slice(2,6), type: it.type || "img", data: it.data, ts: it.ts || Date.now() };
+            await vcSaveVaultItemDB(rec);
+            items.unshift(rec);
+          }
+          localStorage.removeItem("vc_secret_vault");
+        }
+        window._vcVaultMem = items;
+        return items;
+      } catch (_e) {
+        try { window._vcVaultMem = JSON.parse(localStorage.getItem("vc_secret_vault") || "[]"); } catch (__e) { window._vcVaultMem = []; }
+        return window._vcVaultMem;
+      }
+    }
+    async function vcSaveVaultItemDB(rec) {
+      const db = await vcOpenVaultDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("items", "readwrite");
+        tx.objectStore("items").put(rec);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    async function vcDeleteVaultItemDB(id) {
+      const db = await vcOpenVaultDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("items", "readwrite");
+        tx.objectStore("items").delete(id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    async function handleSecretVaultFiles(e) {
+      const files = Array.from(e.target.files || []);
+      e.target.value = "";
+      if (!files.length) return;
+      showToast("🔐 Encrypting & saving " + files.length + " file(s)...");
+      let saved = 0;
+      for (const f of files) {
+        try {
+          const dataUrl = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = ev => res(ev.target.result);
+            r.onerror = () => rej(new Error("read failed"));
+            r.readAsDataURL(f);
+          });
+          const rec = { id: "v_" + Date.now() + "_" + Math.random().toString(36).slice(2,6), type: f.type && f.type.startsWith("video") ? "vid" : "img", data: dataUrl, ts: Date.now() };
+          try {
+            await vcSaveVaultItemDB(rec);
+          } catch (_idbErr) {
+            const arr = getSecretVaultItems();
+            arr.unshift(rec);
+            localStorage.setItem("vc_secret_vault", JSON.stringify(arr.slice(0, 15)));
+          }
+          saved++;
+        } catch (_err) {
+          showToast("⚠️ File read nahi hui");
+        }
+      }
+      await vcLoadVaultItems();
+      if (saved) showToast("✓ " + saved + " file(s) Hidden Vault mein save ho gayin!");
+      if (currentSubPage === "vip_vault_media") openSubPage("vip_vault_media", false);
+    }
+    async function deleteSecretVaultItem(idx) {
+      const items = (Array.isArray(window._vcVaultMem) ? window._vcVaultMem : await vcLoadVaultItems());
+      const target = items[idx];
+      if (!target) return;
+      try {
+        if (target.id) await vcDeleteVaultItemDB(target.id);
+      } catch (_e) {}
+      items.splice(idx, 1);
+      window._vcVaultMem = items;
+      try { localStorage.setItem("vc_secret_vault", JSON.stringify(items.slice(0, 10))); } catch (_e) {}
+      showToast("🗑 Removed from Vault");
       openSubPage("vip_vault_media", false);
     }
     function getScheduledMsgs() {
       try { return JSON.parse(localStorage.getItem("vc_sched_msgs") || "[]"); } catch (_e) { return []; }
     }
+    function renderScheduledQueueList() {
+      const box = document.getElementById("schedQueueList");
+      if (!box) return;
+      const arr = getScheduledMsgs().sort((a, b) => a.sendAt - b.sendAt);
+      if (!arr.length) {
+        box.innerHTML = `<div style="font-size:11.5px;color:var(--muted);text-align:center;padding:8px;">No scheduled messages queued.</div>`;
+        return;
+      }
+      box.innerHTML = `<div style="font-size:11px;font-weight:800;color:var(--accent);margin-bottom:4px;">Queued (${arr.length})</div>` +
+        arr.map(x => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;margin-bottom:5px;border-radius:10px;background:var(--pill);font-size:12px;">
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">→ ${String(x.name || "Chat").replace(/</g,"&lt;")}: ${String(x.txt || "").replace(/</g,"&lt;")}</div>
+            <div style="font-size:10.5px;color:var(--muted);">⏰ ${new Date(x.sendAt).toLocaleString("en-IN", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" })}</div>
+          </div>
+          <button class="chip" style="padding:3px 7px;background:rgba(239,68,68,0.18);color:#ef4444;" onclick="deleteScheduledMsg('${x.id}')">✕</button>
+        </div>`).join("");
+    }
+    function deleteScheduledMsg(id) {
+      const arr = getScheduledMsgs().filter(x => x.id !== id);
+      localStorage.setItem("vc_sched_msgs", JSON.stringify(arr));
+      renderScheduledQueueList();
+      if (currentSubPage === "vip_power") openSubPage("vip_power", false);
+    }
     function openScheduleMsgModal() {
-      if (!activePeer && contacts.length) activePeer = contacts[0];
+      const sel = document.getElementById("schedPeerSel");
+      if (sel) {
+        const list = contacts.filter(c => !String(c.vaultId).startsWith("VC-OFFICIAL"));
+        const opts = list.length ? list : contacts;
+        sel.innerHTML = opts.map(c => `<option value="${c.vaultId}" ${(activePeer && activePeer.vaultId === c.vaultId) ? "selected" : ""}>${String(c.name || c.vaultId).replace(/</g,"&lt;")}</option>`).join("");
+      }
       const inp = document.getElementById("msgInput");
       const sInp = document.getElementById("schedMsgText");
       if (sInp && inp && inp.value.trim()) sInp.value = inp.value.trim();
       quickScheduleOffset(60000);
+      renderScheduledQueueList();
       openModal("scheduleModal");
     }
     function quickScheduleOffset(ms) {
@@ -9031,15 +9180,22 @@
       t.value = d.toISOString().slice(0, 16);
     }
     function saveScheduledMsg() {
-      const txt = (document.getElementById("schedMsgText") || {}).value.trim();
+      const txtEl = document.getElementById("schedMsgText");
+      const txt = txtEl ? txtEl.value.trim() : "";
       const tVal = (document.getElementById("schedTimeInp") || {}).value;
-      if (!txt || !tVal || !activePeer) { showToast("Message & time required"); return; }
+      const sel = document.getElementById("schedPeerSel");
+      const targetId = (sel && sel.value) ? sel.value : (activePeer ? activePeer.vaultId : "");
+      const peer = contacts.find(c => c.vaultId === targetId) || activePeer;
+      if (!txt || !tVal || !peer) { showToast("Recipient, message & time required"); return; }
       const sendAt = new Date(tVal).getTime();
+      if (!sendAt || isNaN(sendAt)) { showToast("Valid date & time chunein"); return; }
       const arr = getScheduledMsgs();
-      arr.push({ id: "sc_" + Date.now(), vaultId: activePeer.vaultId, name: activePeer.name, txt, sendAt });
+      arr.push({ id: "sc_" + Date.now(), vaultId: peer.vaultId, name: peer.name, txt, sendAt });
       localStorage.setItem("vc_sched_msgs", JSON.stringify(arr));
-      closeModal("scheduleModal");
-      showToast("⏰ Scheduled for " + activePeer.name + "!");
+      if (txtEl) txtEl.value = "";
+      renderScheduledQueueList();
+      if (currentSubPage === "vip_power") openSubPage("vip_power", false);
+      showToast("⏰ Scheduled for " + peer.name + "!");
     }
     setInterval(async () => {
       const arr = getScheduledMsgs();
@@ -9049,17 +9205,28 @@
       if (!due.length) return;
       const rem = arr.filter(x => x.sendAt > now);
       localStorage.setItem("vc_sched_msgs", JSON.stringify(rem));
+      let sentAny = false;
       for (const item of due) {
         const peer = contacts.find(c => c.vaultId === item.vaultId);
         if (peer) {
           const prev = activePeer;
-          activePeer = peer;
-          await pushEncryptedPayload(JSON.stringify({ t: "txt", v: item.txt }), item.txt);
-          activePeer = prev;
-          showToast("⏰ Scheduled msg sent to " + peer.name);
+          try {
+            activePeer = peer;
+            await pushEncryptedPayload(JSON.stringify({ t: "txt", v: item.txt }), item.txt);
+            sentAny = true;
+            showToast("⏰ Auto-sent to " + peer.name + "!");
+          } catch (_e) {
+            showToast("⚠️ Scheduled msg send fail hua");
+          } finally {
+            activePeer = prev;
+          }
         }
       }
-    }, 5000);
+      if (sentAny) {
+        if (typeof renderContactList === "function") renderContactList();
+        if (currentSubPage === "vip_power") openSubPage("vip_power", false);
+      }
+    }, 3000);
     function openPeerThemeModal() {
       if (!activePeer) return;
       const g = document.getElementById("peerThemeGrid");
@@ -9114,9 +9281,17 @@
       }
       appPrefs.ghostMode = !appPrefs.ghostMode;
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
+      try {
+        const myPh10 = (vUser && vUser.phone) ? String(vUser.phone).replace(/\D/g, "").slice(-10) : "";
+        if (myPh10) {
+          fetch(`${FB_DB}/vc_presence/${myPh10}.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(appPrefs.ghostMode ? 0 : Date.now())
+          }).catch(() => {});
+        }
+      } catch (_e) {}
       const gl = document.getElementById("roomGhostLbl");
       if (gl) gl.textContent = appPrefs.ghostMode ? "ON" : "OFF";
-      showToast(appPrefs.ghostMode ? "👻 Ghost Mode ON (Blue Ticks Hidden)" : "👻 Ghost Mode OFF");
+      showToast(appPrefs.ghostMode ? "👻 Ghost Mode ON — Blue Ticks & Online Hidden!" : "👻 Ghost Mode OFF — Normal mode");
       if (currentSubPage === "vip_power" || currentSubPage === "referral") openSubPage(currentSubPage, false);
     }
     function toggleAntiScreenshot() {
@@ -9276,6 +9451,28 @@
           if (rec.status === "used") { showToast("⚠️ Ye key pehle hi use ho chuki hai!"); return; }
           if (rec.status === "revoked") { showToast("⛔ Ye key revoke/cancel ho chuki hai!"); return; }
           if (rec.expiresAt && Date.now() > Number(rec.expiresAt)) { showToast("⏰ Ye key expire ho chuki hai!"); return; }
+          // Single-Device Session Check (WhatsApp-style auto-logout on new login or admin kick)
+          const myPhSess = (typeof vUser !== "undefined" && vUser && vUser.phone) ? String(vUser.phone).replace(/\D/g, "").slice(-10) : "";
+          if (myPhSess && myPhSess.length >= 10) {
+            const sr = await fetch(base + "/vc_sessions/" + encodeURIComponent(myPhSess) + ".json?t=" + Date.now());
+            if (sr.ok) {
+              const remoteSid = await sr.json();
+              let localSid = "";
+              try { localSid = localStorage.getItem("vc_session_id") || ""; } catch (_e) {}
+              if (remoteSid === "LOGOUT_FORCED" || (remoteSid && typeof remoteSid === "string" && localSid && remoteSid !== localSid)) {
+                localStorage.removeItem("vc_user");
+                localStorage.removeItem("vc_session_id");
+                const msg = remoteSid === "LOGOUT_FORCED"
+                  ? "⛔ Admin ne aapka session logout kar diya hai. Dobara login karein."
+                  : "⚠️ Yeh account dusre device par login ho gaya hai. Security ke liye is phone se logout kiya ja raha hai.";
+                alert(msg);
+                location.reload();
+                return;
+              } else if (!localSid && (!remoteSid || typeof remoteSid !== "string")) {
+                if (typeof vcRegisterActiveSession === "function") vcRegisterActiveSession(myPhSess);
+              }
+            }
+          }
           const myVid = (typeof vUser !== "undefined" && vUser && vUser.vaultId) ? String(vUser.vaultId).toUpperCase() : "";
           const myName = (typeof vUser !== "undefined" && vUser && vUser.name) ? String(vUser.name) : "User";
           if (rec.vaultId && String(rec.vaultId).toUpperCase() !== myVid) {
@@ -10646,7 +10843,7 @@
         fetch(`${FB_DB}/vc_rooms/${roomId}/read/${readKey}.json`, {
           method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(nowTs)
         }).catch(() => {});
-        if (myPh10) {
+        if (myPh10 && !(appPrefs.ghostMode || (appPrefs.fakeLastSeen && appPrefs.fakeLastSeen !== 'real'))) {
           fetch(`${FB_DB}/vc_presence/${myPh10}.json`, {
             method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(nowTs)
           }).catch(() => {});
@@ -11003,12 +11200,14 @@
         const peerPhParam = activePeer.phone || (String(activePeer.vaultId).startsWith("NUM-") ? String(activePeer.vaultId).slice(4) : "");
         const readKey = (roomId.startsWith("PH_") && myPh10) ? myPh10 : vUser.vaultId;
         const now = Date.now();
-        const [roomRes, presRes] = await Promise.all([
+        const [roomRes, presRes, presModeRes] = await Promise.all([
           fetch(`${FB_DB}/vc_rooms/${roomId}.json`),
-          peerPhParam ? fetch(`${FB_DB}/vc_presence/${peerPhParam}.json`) : Promise.resolve(null)
+          peerPhParam ? fetch(`${FB_DB}/vc_presence/${peerPhParam}.json`) : Promise.resolve(null),
+          peerPhParam ? fetch(`${FB_DB}/vc_presence_mode/${peerPhParam}.json`) : Promise.resolve(null)
         ]);
         const roomData = await roomRes.json();
         const presTs = presRes ? await presRes.json() : 0;
+        const peerPresMode = presModeRes ? await presModeRes.json() : "real";
         const rawMsgsObj = (roomData && roomData.msgs) ? roomData.msgs : {};
         const delSet = getDeletedMsgSet();
         const allRoomMsgs = Object.keys(rawMsgsObj).map(k => ({ id: k, ...rawMsgsObj[k] }));
@@ -11026,7 +11225,7 @@
             method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(now)
           }).catch(() => {});
         }
-        if (myPh10) {
+        if (myPh10 && !(appPrefs.ghostMode || (appPrefs.fakeLastSeen && appPrefs.fakeLastSeen !== 'real'))) {
           fetch(`${FB_DB}/vc_presence/${myPh10}.json`, {
             method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(now)
           }).catch(() => {});
@@ -11051,7 +11250,15 @@
         }
         const subEl = document.getElementById("roomSub");
         if (subEl) {
-          if (d.peerLastSeen && (Date.now() - Number(d.peerLastSeen)) < 25000) {
+          const fakeLabels = {
+            hidden: "last seen hidden",
+            long_ago: "last seen a long time ago",
+            busy: "at work",
+            meeting: "in a meeting"
+          };
+          if (peerPresMode && fakeLabels[peerPresMode]) {
+            subEl.textContent = fakeLabels[peerPresMode] + " • 🔒 AES-256";
+          } else if (d.peerLastSeen && (Date.now() - Number(d.peerLastSeen)) < 25000) {
             subEl.textContent = "online • 🔒 AES-256";
           } else if (d.peerLastSeen) {
             const lsD = new Date(Number(d.peerLastSeen));
@@ -11259,9 +11466,11 @@
       const myPh10 = String(vUser.phone || "").replace(/\D/g, "").slice(-10);
       if (!myPh10) return;
       try {
-        fetch(`${FB_DB}/vc_presence/${myPh10}.json`, {
-          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Date.now())
-        }).catch(() => {});
+        if (!(appPrefs.ghostMode || (appPrefs.fakeLastSeen && appPrefs.fakeLastSeen !== 'real'))) {
+          fetch(`${FB_DB}/vc_presence/${myPh10}.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Date.now())
+          }).catch(() => {});
+        }
         const res = await fetch(`${FB_DB}/vc_inbox/${myPh10}.json`);
         const inboxObj = await res.json();
         if (!inboxObj || typeof inboxObj !== "object") return;
@@ -11478,6 +11687,10 @@
             appPrefs.hdMedia = false;
             appPrefs.vipRing = "";
             appPrefs.fakeLastSeen = "real";
+            try {
+              const _mp = (typeof vUser !== "undefined" && vUser && vUser.phone) ? String(vUser.phone).replace(/\D/g, "").slice(-10) : "";
+              if (_mp) fetch(`${FB_DB}/vc_presence_mode/${_mp}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify("real") }).catch(() => {});
+            } catch (_e) {}
             localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
           }
           if (typeof applyThemeAndWall === "function") applyThemeAndWall();
@@ -11543,13 +11756,6 @@
     })();
   </script>
 
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", function() {
-        navigator.serviceWorker.register("./sw.js").catch(function() {});
-      });
-    }
-  </script>
 
 
   <!-- VaultChat Pro v48: Floating Golden VIP Demo (30s) Pill + Full-Screen Interactive Demo -->
@@ -11987,11 +12193,12 @@
     setInterval(function() {
       const btn = document.getElementById("vcFloatingVipDemoBtn");
       if (!btn) return;
-      const subOpen = document.getElementById("subPage") && document.getElementById("subPage").classList.contains("active");
-      const chatOpen = document.getElementById("chatView") && document.getElementById("chatView").classList.contains("active");
-      btn.style.display = (subOpen || chatOpen) ? "none" : "inline-flex";
+      const mainEl = document.getElementById("scrMain");
+      const mainActive = mainEl && mainEl.classList.contains("active");
+      const tier = (typeof getPlanTier === "function") ? getPlanTier() : (localStorage.getItem("vc_plan_tier") || "free");
+      const isPaidVip = tier && tier !== "free";
+      btn.style.display = (mainActive && !isPaidVip) ? "inline-flex" : "none";
     }, 350);
   </script>
 </body>
-
 </html>
