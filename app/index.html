@@ -777,6 +777,7 @@
       <div class="tg-stories-strip" id="tgStoriesStrip"></div>
       <div class="folder-tabs" id="folderTabsBar"></div>
       <div class="body">
+
         <div class="chat-row" onclick="openSavedMessages()">
           <div class="avatar" style="background:linear-gradient(135deg,#60a5fa,#2563eb);">🔖</div>
           <div class="chat-mid">
@@ -5132,9 +5133,9 @@
               <div style="flex:1;">
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span style="font-size:18px;font-weight:900;letter-spacing:0.3px;">VaultChat PRO</span>
-                  <span style="background:linear-gradient(135deg,#fde047,#f59e0b);color:#1c1204;font-size:10px;font-weight:900;padding:2px 8px;border-radius:999px;">VIP ACTIVE</span>
+                  <span style="background:${hasPlanRank(1) ? 'linear-gradient(135deg,#fde047,#f59e0b)' : 'rgba(148,163,184,0.28)'};color:${hasPlanRank(1) ? '#1c1204' : '#e2e8f0'};font-size:10px;font-weight:900;padding:2px 8px;border-radius:999px;">${hasPlanRank(4) ? 'LIFETIME VIP' : hasPlanRank(3) ? 'PLATINUM VIP' : hasPlanRank(1) ? 'GOLD VIP' : 'FREE PLAN'}</span>
                 </div>
-                <div style="font-size:12px;color:#fde68a;margin-top:3px;">Welcome, ${uName} • All Luxury &amp; Stealth Tools Unlocked</div>
+                <div style="font-size:12px;color:#fde68a;margin-top:3px;">Welcome, ${uName} • ${hasPlanRank(1) ? 'Premium Tools Active' : 'Upgrade to unlock locked tools 🔒'}</div>
               </div>
             </div>
             <div style="display:flex;gap:6px;margin-top:14px;position:relative;z-index:2;">
@@ -5290,6 +5291,13 @@
         const curKey = getActivePlanKey();
         const curInfo = VC_PLANS[curKey] || VC_PLANS.free;
         bodyEl.innerHTML = `
+          <div onclick="openVcDemoVideoModal()" style="margin-bottom:12px;padding:11px 14px;border-radius:14px;background:linear-gradient(135deg,#1e1b4b,#78350f);border:1.5px solid rgba(250,204,21,0.5);display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;">
+            <div>
+              <div style="font-size:13px;font-weight:900;color:#fef08a;">🎬 Watch 30s App &amp; Plans Demo</div>
+              <div style="font-size:11px;color:#e2e8f0;">See Gold, Platinum, Secret Vault (#7860) &amp; Logos</div>
+            </div>
+            <span style="background:#f59e0b;color:#1c1204;padding:6px 12px;border-radius:999px;font-size:11.5px;font-weight:900;flex-shrink:0;">▶ Play</span>
+          </div>
           <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(250,204,21,0.35);border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
             <div><div style="font-size:11px;color:#94a3b8;font-weight:700;">ACTIVE PLAN</div><div style="font-size:15px;font-weight:900;color:#fde047;">${curInfo.name} (${curInfo.price})</div></div>
             <button class="chip" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;font-size:11px;font-weight:700;" onclick="openSubPage('vip_redeem')">🎟️ Redeem Key</button>
@@ -5316,14 +5324,10 @@
       } else if (type === "vip_redeem") {
         titleEl.textContent = "🎟️ VIP Redeem Code & Key";
         bodyEl.innerHTML = `
-          <div style="background:linear-gradient(90deg,#fef08a,#fde047);color:#451a03;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:space-between;border:1px solid #f59e0b;">
-            <span>${!VIP_LOCK_ENFORCED ? '🔓 Testing Mode: All VIP Open' : '🔒 VIP Lock Active'}</span>
-            <button class="chip" style="background:#451a03;color:#fef08a;border:none;font-size:11px;font-weight:800;" onclick="toggleVipLockTest()">${!VIP_LOCK_ENFORCED ? 'Test Lock' : 'Open All'}</button>
-          </div>
           <div class="set-group" style="padding:14px;">
             <div style="font-size:12px;font-weight:800;color:var(--accent);margin-bottom:6px;">ENTER VIP REDEEM CODE</div>
             <div style="display:flex;gap:8px;margin-bottom:10px;">
-              <input id="inpVipRedeemKey" placeholder="GOLD-VIP-2026 or VCVIP-..." style="margin:0;flex:1;text-transform:uppercase;" />
+              <input id="inpVipRedeemKey" placeholder="VC-G30-XXXX-XXXX" style="margin:0;flex:1;text-transform:uppercase;" />
               <button class="btn btn-blue" style="width:auto;margin:0;padding:0 16px;" onclick="redeemVipKeyCode()">Unlock</button>
             </div>
 
@@ -5343,10 +5347,6 @@
           { id: "plat_5d", refs: 70, cost: 700, icon: "💿", name: "7. 5-Day Platinum Plan Trial FREE (70 Referrals)", desc: "👥 70 Friends par 5 din ke liye Liquid Platinum VIP trial!", act: "useVipReward('plat_5d')", btnLbl: "Start 5d Trial 💿" }
         ];
         bodyEl.innerHTML = `
-          <div style="background:linear-gradient(90deg,#fef08a,#fde047);color:#451a03;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:space-between;border:1px solid #f59e0b;">
-            <span>${!VIP_LOCK_ENFORCED ? '🔓 Testing Mode: Sabhi VIP Features Open Hain' : '🔒 VIP Lock Active (Code/Points Required)'}</span>
-            <button class="chip" style="background:#451a03;color:#fef08a;border:none;font-size:11px;font-weight:800;" onclick="toggleVipLockTest()">${!VIP_LOCK_ENFORCED ? 'Test Lock' : 'Open All'}</button>
-          </div>
 
           <div style="background:linear-gradient(135deg,#1c1406,#78350f 48%,#d97706 100%);color:#fef9c3;border:1.5px solid rgba(253,224,71,0.55);border-radius:18px;padding:18px 16px;margin-bottom:12px;box-shadow:0 10px 26px rgba(180,83,9,0.35);">
             <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -8966,6 +8966,10 @@
       showToast("🎧 Previewing: " + (appPrefs.voiceFx || "normal").toUpperCase());
     }
     function setFakeLastSeen(mode) {
+      if (mode && mode !== "real" && !hasPlanRank(3)) {
+        promptPlanUpgrade(3, "Custom Fake Last Seen");
+        return;
+      }
       appPrefs.fakeLastSeen = mode;
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
       showToast("🕵️‍♂️ Status set: " + mode.replace("_"," ").toUpperCase());
@@ -9103,34 +9107,56 @@
       }
     }
     function toggleGhostMode() {
+      if (!appPrefs.ghostMode && !hasPlanRank(3)) {
+        if (currentSubPage === "vip_power") openSubPage("vip_power", false);
+        promptPlanUpgrade(3, "Ghost Mode (Hide Blue Ticks)");
+        return;
+      }
       appPrefs.ghostMode = !appPrefs.ghostMode;
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
       const gl = document.getElementById("roomGhostLbl");
       if (gl) gl.textContent = appPrefs.ghostMode ? "ON" : "OFF";
       showToast(appPrefs.ghostMode ? "👻 Ghost Mode ON (Blue Ticks Hidden)" : "👻 Ghost Mode OFF");
-      if (currentSubPage === "referral") openSubPage(currentSubPage || "vip_power", false);
+      if (currentSubPage === "vip_power" || currentSubPage === "referral") openSubPage(currentSubPage, false);
     }
     function toggleAntiScreenshot() {
+      if (!appPrefs.antiScreenshot && !hasPlanRank(3)) {
+        if (currentSubPage === "vip_power") openSubPage("vip_power", false);
+        promptPlanUpgrade(3, "Anti-Screenshot Shield");
+        return;
+      }
       appPrefs.antiScreenshot = !appPrefs.antiScreenshot;
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
       if (window.VaultBridge && window.VaultBridge.setScreenshotBlocked) {
         try { window.VaultBridge.setScreenshotBlocked(!!appPrefs.antiScreenshot); } catch (_e) {}
       }
       showToast(appPrefs.antiScreenshot ? "🛡️ Anti-Screenshot Shield ON" : "🛡️ Anti-Screenshot Shield OFF");
-      if (currentSubPage === "referral") openSubPage(currentSubPage || "vip_power", false);
+      if (currentSubPage === "vip_power" || currentSubPage === "referral") openSubPage(currentSubPage, false);
     }
     function toggleHdMedia() {
+      if (!appPrefs.hdMedia && !hasPlanRank(1)) {
+        if (currentSubPage === "vip_power") openSubPage("vip_power", false);
+        promptPlanUpgrade(1, "4K HD Original Media");
+        return;
+      }
       appPrefs.hdMedia = !appPrefs.hdMedia;
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
       showToast(appPrefs.hdMedia ? "📸 4K / HD Original Media ON" : "📸 Standard Media Compression");
-      if (currentSubPage === "referral") openSubPage(currentSubPage || "vip_power", false);
+      if (currentSubPage === "vip_power" || currentSubPage === "referral") openSubPage(currentSubPage, false);
     }
     function setVipAvatarRing(ring) {
+      if (ring) {
+        const _rReq = (ring === "diamond" || ring === "aura") ? 4 : (ring === "platinum" ? 3 : 1);
+        if (!hasPlanRank(_rReq)) {
+          promptPlanUpgrade(_rReq, "Animated Avatar Ring (" + ring.toUpperCase() + ")");
+          return;
+        }
+      }
       appPrefs.vipRing = ring;
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
       if (typeof applyThemeAndWall === "function") applyThemeAndWall();
       showToast(ring ? ("✨ Avatar Ring: " + ring.toUpperCase()) : "Avatar Ring Removed");
-      if (currentSubPage === "referral") openSubPage(currentSubPage || "vip_power", false);
+      if (currentSubPage === "vip_power" || currentSubPage === "referral") openSubPage(currentSubPage, false);
     }
     function toggleActiveChatLock() {
       if (!activePeer) return;
@@ -9230,13 +9256,55 @@
       } catch (_e) { showToast("Speech recognition unavailable"); }
     }
     function toggleVipLockTest() {
-      VIP_LOCK_ENFORCED = !VIP_LOCK_ENFORCED;
-      showToast(VIP_LOCK_ENFORCED ? "🔒 VIP Lock Mode ON" : "🔓 Testing Mode: All VIP Open");
-      openSubPage(currentSubPage || "vip_power", false);
+      VIP_LOCK_ENFORCED = true;
+      showToast("🔒 VIP Lock Mode permanently active");
     }
-    function redeemVipKeyCode() {
+    async function redeemVipKeyCode() {
       const inp = document.getElementById("inpVipRedeemKey");
       const code = inp ? inp.value.trim().toUpperCase() : "";
+      if (!code) { showToast("⚠️ Please enter a VIP Key"); return; }
+
+      // Single-Use Firebase-Verified Admin Panel Keys (VC-G30/G90/P90/VIP-XXXX-XXXX)
+      if (/^VC-(G30|G90|P90|VIP)-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) {
+        try {
+          showToast("⏳ Checking VIP Key...");
+          const base = (typeof FB_DB !== "undefined" && FB_DB) ? FB_DB : "https://vaultchatpro-default-rtdb.asia-southeast1.firebasedatabase.app";
+          const res = await fetch(base + "/vc_admin/vip_keys/" + encodeURIComponent(code) + ".json?t=" + Date.now());
+          if (!res.ok) { showToast("❌ Network error — try again"); return; }
+          const rec = await res.json();
+          if (!rec || rec.key !== code) { showToast("❌ Invalid VIP Key"); return; }
+          if (rec.status === "used") { showToast("⚠️ Ye key pehle hi use ho chuki hai!"); return; }
+          if (rec.status === "revoked") { showToast("⛔ Ye key revoke/cancel ho chuki hai!"); return; }
+          if (rec.expiresAt && Date.now() > Number(rec.expiresAt)) { showToast("⏰ Ye key expire ho chuki hai!"); return; }
+          const myVid = (typeof vUser !== "undefined" && vUser && vUser.vaultId) ? String(vUser.vaultId).toUpperCase() : "";
+          const myName = (typeof vUser !== "undefined" && vUser && vUser.name) ? String(vUser.name) : "User";
+          if (rec.vaultId && String(rec.vaultId).toUpperCase() !== myVid) {
+            showToast("🔒 Ye key Vault ID " + rec.vaultId + " ke liye locked hai!");
+            return;
+          }
+          // Mark single-use key as USED on Firebase immediately
+          const patchRes = await fetch(base + "/vc_admin/vip_keys/" + encodeURIComponent(code) + ".json", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: "used", usedAt: Date.now(), usedByVaultId: myVid, usedByName: myName })
+          });
+          if (!patchRes.ok) { showToast("⚠️ Could not activate key — try again"); return; }
+
+          const targetPlan = (rec.planKey && typeof VC_PLANS !== "undefined" && VC_PLANS[rec.planKey]) ? rec.planKey : "gold30";
+          localStorage.setItem("vc_pro_unlocked", "1");
+          localStorage.setItem("vc_active_vip_key", code);
+          if (inp) inp.value = "";
+          setActivePlanTier(targetPlan);
+          showToast("👑 Unlocked: " + VC_PLANS[targetPlan].name + "!");
+          openSubPage(currentSubPage || "vip_power", false);
+          return;
+        } catch (_e) {
+          showToast("❌ Internet chahiye key verify karne ke liye");
+          return;
+        }
+      }
+
+      // Fallback static/admin testing codes
       const staticValid = ["GOLD-VIP-2026", "GOLD30-2026", "GOLD90-2026", "PLAT90-2026", "PLATINUM-PRO-30", "LIFE-VIP-2026", "VAULT-LIFETIME"];
       let ok = staticValid.includes(code);
       if (!ok && /^VCVIP-[A-Z0-9]{4}-\d{4}$/.test(code)) {
@@ -11394,8 +11462,84 @@
         } catch (_e) {}
       };
 
+      window.vcRevokeLocalPlan = function(reasonMsg) {
+        try {
+          localStorage.removeItem("vc_active_vip_key");
+          localStorage.removeItem("vc_pro_unlocked");
+          localStorage.setItem("vc_plan_tier", "free");
+          localStorage.setItem("vc_plan_expiry", "0");
+          if (typeof appPrefs !== "undefined" && appPrefs) {
+            appPrefs.fullAppGold = false;
+            appPrefs.vipAppSkin = "";
+            appPrefs.theme = "classic";
+            appPrefs.bubbleStyle = "classic";
+            appPrefs.ghostMode = false;
+            appPrefs.antiScreenshot = false;
+            appPrefs.hdMedia = false;
+            appPrefs.vipRing = "";
+            appPrefs.fakeLastSeen = "real";
+            localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
+          }
+          if (typeof applyThemeAndWall === "function") applyThemeAndWall();
+          if (typeof renderContactList === "function") renderContactList();
+          if (typeof openSubPage === "function" && typeof currentSubPage !== "undefined" && currentSubPage === "vip_plans") {
+            openSubPage("vip_plans", false);
+          }
+          if (typeof showToast === "function") showToast(reasonMsg || "⚠️ VIP Plan revoked — Free mode active");
+        } catch (_e) {}
+      };
+
+      window.vcSyncVipKeyStatus = async function() {
+        try {
+          const base = (typeof FB_DB !== "undefined" && FB_DB) ? FB_DB : "https://vaultchatpro-default-rtdb.asia-southeast1.firebasedatabase.app";
+          const activeKey = (localStorage.getItem("vc_active_vip_key") || "").trim().toUpperCase();
+          if (activeKey && /^VC-(G30|G90|P90|VIP)-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(activeKey)) {
+            const kr = await fetch(base + "/vc_admin/vip_keys/" + encodeURIComponent(activeKey) + ".json?t=" + Date.now());
+            if (kr.ok) {
+              const rec = await kr.json();
+              if (!rec || rec.status === "revoked") {
+                vcRevokeLocalPlan("⛔ Aapka VIP Plan Admin ne revoke kar diya hai — Free mode active.");
+                return;
+              }
+              if (rec.expiresAt && Date.now() > Number(rec.expiresAt)) {
+                vcRevokeLocalPlan("⏰ Aapka VIP Plan expire ho gaya hai — Free mode active.");
+                return;
+              }
+            }
+          }
+          const myVid = (typeof vUser !== "undefined" && vUser && vUser.vaultId) ? String(vUser.vaultId).toUpperCase() : "";
+          if (myVid) {
+            const ur = await fetch(base + "/vc_admin/users/" + encodeURIComponent(myVid) + ".json?t=" + Date.now());
+            if (ur.ok) {
+              const uRec = await ur.json();
+              if (uRec && uRec.status === "banned") {
+                const maint = document.getElementById("vcMaintOverlay");
+                const maintMsg = document.getElementById("vcMaintMsg");
+                if (maint) {
+                  if (maintMsg) maintMsg.textContent = "Aapka account suspend kar diya gaya hai. Support: Supportvaultpro369@gmail.com";
+                  maint.style.display = "flex";
+                }
+                return;
+              }
+              if (uRec && uRec.planKey === "free" && (localStorage.getItem("vc_plan_tier") || "free") !== "free") {
+                vcRevokeLocalPlan("⚠️ Aapka plan Free par reset kar diya gaya hai.");
+              }
+            }
+          }
+        } catch (_e) {}
+      };
+
+      const _origSync = window.vcSyncAdminConfig;
+      window.vcSyncAdminConfig = async function(isManual) {
+        if (typeof _origSync === "function") await _origSync(isManual);
+        await window.vcSyncVipKeyStatus();
+      };
+
       setTimeout(function() { vcSyncAdminConfig(false); }, 1800);
-      setInterval(function() { vcSyncAdminConfig(false); }, 60000);
+      setInterval(function() { vcSyncAdminConfig(false); }, 30000);
+      document.addEventListener("visibilitychange", function() {
+        if (!document.hidden) vcSyncAdminConfig(false);
+      });
     })();
   </script>
 
@@ -11405,6 +11549,448 @@
         navigator.serviceWorker.register("./sw.js").catch(function() {});
       });
     }
+  </script>
+
+
+  <!-- VaultChat Pro v48: Floating Golden VIP Demo (30s) Pill + Full-Screen Interactive Demo -->
+  <style>
+    @keyframes vcPillGlow {
+      0%, 100% { box-shadow: 0 8px 22px rgba(245,158,11,0.45), 0 0 0 0 rgba(250,204,21,0.35); }
+      50% { box-shadow: 0 10px 28px rgba(245,158,11,0.7), 0 0 0 6px rgba(250,204,21,0); }
+    }
+    @keyframes vcDemoFadeUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes vcDemoPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    @keyframes vcTypeGlow {
+      0%, 100% { border-color: rgba(56,189,248,0.5); box-shadow: 0 0 14px rgba(56,189,248,0.2); }
+      50% { border-color: rgba(250,204,21,0.9); box-shadow: 0 0 22px rgba(250,204,21,0.45); }
+    }
+    #vcFloatingVipDemoBtn {
+      position: fixed; left: 14px; bottom: 84px; z-index: 600;
+      border: 1.5px solid #fef08a; border-radius: 999px;
+      background: linear-gradient(135deg, #fde047, #f59e0b 65%, #d97706);
+      color: #1c1204; padding: 9px 14px; font-size: 12.5px; font-weight: 900;
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+      animation: vcPillGlow 2.4s ease-in-out infinite;
+      letter-spacing: 0.2px;
+    }
+    #vcFloatingVipDemoBtn:active { transform: scale(0.95); }
+    #vcDemo30Overlay {
+      display: none; position: fixed; inset: 0; z-index: 99996;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #050811 72%);
+      color: #fff; flex-direction: column; padding: 14px 14px 18px;
+      overflow-y: auto;
+    }
+    .vcd-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .vcd-badge {
+      background: linear-gradient(135deg, #f59e0b, #d97706); color: #1c1204;
+      padding: 4px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 900; letter-spacing: 0.3px;
+    }
+    .vcd-timer { font-family: ui-monospace, monospace; font-size: 12.5px; font-weight: 800; color: #fef08a; }
+    .vcd-iconbtn {
+      border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1);
+      color: #fff; border-radius: 999px; padding: 5px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+    }
+    .vcd-prog-track { height: 5px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+    .vcd-prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #fde047, #38bdf8, #a78bfa); transition: width .12s linear; }
+    .vcd-stage {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 360px; padding: 6px 0;
+    }
+    .vcd-scene { width: 100%; max-width: 390px; animation: vcDemoFadeUp .38s ease; }
+    .vcd-phone {
+      border-radius: 22px; padding: 14px; border: 2px solid rgba(250,204,21,0.55);
+      background: linear-gradient(160deg, #171206, #0f172a 75%);
+      box-shadow: 0 18px 46px rgba(0,0,0,0.65), 0 0 28px rgba(245,158,11,0.18);
+    }
+    .vcd-phone.plat {
+      border-color: rgba(148,163,184,0.8);
+      background: linear-gradient(160deg, #0f172a, #1e293b 65%, #020617);
+      box-shadow: 0 18px 46px rgba(0,0,0,0.7), 0 0 28px rgba(56,189,248,0.22);
+    }
+    .vcd-headline {
+      font-size: 15px; font-weight: 900; color: #fef08a; text-align: center; margin-bottom: 10px; line-height: 1.3;
+    }
+    .vcd-chat-row {
+      display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 13px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.09); margin-bottom: 7px;
+    }
+    .vcd-av {
+      width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 13px; flex-shrink: 0;
+    }
+    .vcd-bub {
+      padding: 8px 11px; border-radius: 14px; font-size: 12px; line-height: 1.38; margin-bottom: 7px; max-width: 86%;
+    }
+    .vcd-chapters { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 12px 0 10px; }
+    .vcd-ch {
+      border: 1px solid rgba(255,255,255,0.18); background: rgba(15,23,42,0.85); color: #cbd5e1;
+      padding: 5px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 800; cursor: pointer;
+    }
+    .vcd-ch.active {
+      background: linear-gradient(135deg, #fde047, #f59e0b); color: #1c1204; border-color: #fef08a;
+    }
+    .vcd-cta {
+      width: 100%; max-width: 390px; margin: 0 auto; display: block;
+      border: none; border-radius: 14px; padding: 13px 16px;
+      background: linear-gradient(90deg, #fef08a, #f59e0b, #38bdf8);
+      color: #0f172a; font-size: 14px; font-weight: 900; cursor: pointer;
+      box-shadow: 0 10px 26px rgba(245,158,11,0.35);
+      animation: vcDemoPulse 2.2s ease-in-out infinite;
+    }
+  </style>
+
+  <button type="button" id="vcFloatingVipDemoBtn" onclick="openVcDemoVideoModal()" aria-label="VIP Demo 30s">
+    <span>👑</span><span>VIP Demo (30s)</span>
+  </button>
+
+  <div id="vcDemo30Overlay">
+    <div class="vcd-top">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="vcd-badge">👑 FULL APP DEMO</span>
+        <span class="vcd-timer" id="vcdTimerLbl">0:00 / 0:30</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px;">
+        <button type="button" class="vcd-iconbtn" id="vcdMuteBtn" onclick="vcDemoToggleMute()">🔊</button>
+        <button type="button" class="vcd-iconbtn" onclick="vcDemoReplay()">↻ Replay</button>
+        <button type="button" class="vcd-iconbtn" onclick="closeVcDemoVideoModal()">✕</button>
+      </div>
+    </div>
+    <div class="vcd-prog-track"><div class="vcd-prog-fill" id="vcdProgFill"></div></div>
+
+    <div class="vcd-stage" id="vcdStage"></div>
+
+    <div class="vcd-chapters" id="vcdChapters">
+      <button type="button" class="vcd-ch active" onclick="vcDemoJump(0)">1. Gold App</button>
+      <button type="button" class="vcd-ch" onclick="vcDemoJump(1)">2. Live Chat</button>
+      <button type="button" class="vcd-ch" onclick="vcDemoJump(2)">3. Secret Vault</button>
+      <button type="button" class="vcd-ch" onclick="vcDemoJump(3)">4. Dual PIN</button>
+      <button type="button" class="vcd-ch" onclick="vcDemoJump(4)">5. 4 Plans</button>
+      <button type="button" class="vcd-ch" onclick="vcDemoJump(5)">6. Rewards</button>
+    </div>
+
+    <button type="button" class="vcd-cta" onclick="closeVcDemoVideoModal();openSubPage('vip_plans', true);">
+      👑 Unlock Full VIP Now (Gold • Platinum • Lifetime)
+    </button>
+  </div>
+
+  <script>
+    (function() {
+      const TOTAL_SEC = 30;
+      const SCENE_SEC = 5;
+      let timerId = null;
+      let elapsed = 0;
+      let curScene = -1;
+      let isMuted = false;
+      let audioCtx = null;
+      let musicInterval = null;
+      let chordStep = 0;
+
+      // Rich Ambient Luxury Synth Track (Cinematic Chords + Soft Pulse + Scene Chime)
+      const CHORDS = [
+        [261.63, 329.63, 392.00, 493.88], // Cmaj7
+        [220.00, 261.63, 329.63, 392.00], // Am7
+        [174.61, 220.00, 261.63, 349.23], // Fmaj7
+        [196.00, 246.94, 293.66, 392.00]  // G6
+      ];
+
+      function startMusic() {
+        stopMusic();
+        if (isMuted) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          chordStep = 0;
+          playChordBeat();
+          musicInterval = setInterval(playChordBeat, 1250);
+        } catch (_e) {}
+      }
+
+      function stopMusic() {
+        if (musicInterval) { clearInterval(musicInterval); musicInterval = null; }
+      }
+
+      function playChordBeat() {
+        if (isMuted || !audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          const chord = CHORDS[chordStep % CHORDS.length];
+          // Soft warm pad chord
+          chord.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = idx === 0 ? "triangle" : "sine";
+            osc.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.exponentialRampToValueAtTime(idx === 0 ? 0.055 : 0.025, now + 0.08);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 1.18);
+            osc.connect(g); g.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 1.22);
+          });
+          // Soft sub kick pulse
+          const kick = audioCtx.createOscillator();
+          const kg = audioCtx.createGain();
+          kick.type = "sine";
+          kick.frequency.setValueAtTime(118, now);
+          kick.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+          kg.gain.setValueAtTime(0.085, now);
+          kg.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+          kick.connect(kg); kg.connect(audioCtx.destination);
+          kick.start(now); kick.stop(now + 0.25);
+          // Sparkling melody pluck
+          const noteFreq = chord[(chordStep % 3) + 1] * 2;
+          const pl = audioCtx.createOscillator();
+          const pg = audioCtx.createGain();
+          pl.type = "triangle";
+          pl.frequency.setValueAtTime(noteFreq, now + 0.3);
+          pg.gain.setValueAtTime(0.0001, now + 0.3);
+          pg.gain.exponentialRampToValueAtTime(0.032, now + 0.34);
+          pg.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+          pl.connect(pg); pg.connect(audioCtx.destination);
+          pl.start(now + 0.3); pl.stop(now + 0.75);
+          chordStep++;
+        } catch (_e) {}
+      }
+
+      function playSceneChime() {
+        if (isMuted || !audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          [523.25, 659.25, 783.99].forEach((f, i) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = "sine";
+            o.frequency.setValueAtTime(f, now + i * 0.055);
+            g.gain.setValueAtTime(0.0001, now + i * 0.055);
+            g.gain.exponentialRampToValueAtTime(0.04, now + i * 0.055 + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.055 + 0.36);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.38);
+          });
+        } catch (_e) {}
+      }
+
+      const SCENES = [
+        // 1. Gold & Platinum App Transform
+        `<div class="vcd-scene">
+          <div class="vcd-headline">👑 24K Gold &amp; Liquid Platinum VIP — Entire App Turns Royal!</div>
+          <div class="vcd-phone">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <span style="font-size:15px;font-weight:900;color:#fde047;">VaultChat PRO</span>
+              <span style="background:#f59e0b;color:#1c1204;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:900;">24K GOLD</span>
+            </div>
+            <div style="display:flex;gap:10px;margin-bottom:10px;">
+              <div class="vcd-av" style="background:linear-gradient(135deg,#fde047,#b45309);color:#1c1204;border:2px solid #fef9c3;">A</div>
+              <div class="vcd-av" style="background:linear-gradient(135deg,#38bdf8,#1d4ed8);color:#fff;border:2px solid #bae6fd;">R</div>
+              <div class="vcd-av" style="background:linear-gradient(135deg,#e2e8f0,#64748b);color:#0f172a;border:2px solid #fff;">S</div>
+            </div>
+            <div class="vcd-chat-row" style="border-color:rgba(250,204,21,0.35);">
+              <div class="vcd-av" style="background:#f59e0b;color:#1c1204;">S</div>
+              <div><div style="font-size:12.5px;font-weight:800;color:#fef08a;">Saved Messages</div><div style="font-size:10.5px;color:#cbd5e1;">Encrypted Vault • 4K Media</div></div>
+            </div>
+            <div class="vcd-chat-row">
+              <div class="vcd-av" style="background:#2563eb;color:#fff;">N</div>
+              <div><div style="font-size:12.5px;font-weight:800;">Aarav Sharma</div><div style="font-size:10.5px;color:#38bdf8;">Sent 4K HD Video (82 MB) ✓✓</div></div>
+            </div>
+            <div class="vcd-chat-row">
+              <div class="vcd-av" style="background:#475569;color:#fff;">G</div>
+              <div><div style="font-size:12.5px;font-weight:800;">VIP Business Group</div><div style="font-size:10.5px;color:#94a3b8;">👻 Ghost Mode Active</div></div>
+            </div>
+            <div style="text-align:center;margin-top:8px;font-size:11px;color:#fde047;font-weight:800;">🛡️ 3 Luxury App Logos: Sapphire • Gold • Platinum</div>
+          </div>
+        </div>`,
+
+        // 2. Live Chat + Bubbles
+        `<div class="vcd-scene">
+          <div class="vcd-headline">💎 Platinum Chat Room — 52+ Bubbles &amp; Anti-Screenshot!</div>
+          <div class="vcd-phone plat">
+            <div style="display:flex;align-items:center;gap:9px;padding-bottom:9px;border-bottom:1px solid rgba(255,255,255,0.1);margin-bottom:10px;">
+              <div class="vcd-av" style="background:linear-gradient(135deg,#0ea5e9,#1d4ed8);">A</div>
+              <div>
+                <div style="font-size:13px;font-weight:900;">Aarav • <span style="color:#38bdf8;">💎 Platinum</span></div>
+                <div style="font-size:10px;color:#94a3b8;">👻 Ghost Mode ON • 🚫 No Screenshot</div>
+              </div>
+            </div>
+            <div class="vcd-bub" style="background:rgba(255,255,255,0.1);color:#f1f5f9;">Did you see my message? Why no blue tick? 👀</div>
+            <div class="vcd-bub" style="background:linear-gradient(135deg,#e2e8f0,#94a3b8);color:#0f172a;margin-left:auto;font-weight:700;">Ghost Mode! I read it secretly &amp; Screenshots are blocked! 🛡️</div>
+            <div class="vcd-bub" style="background:linear-gradient(135deg,#10b981,#047857);color:#fff;margin-left:auto;font-weight:700;">📹 Full HD Video • 95.4 MB</div>
+            <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+              <span style="background:rgba(16,185,129,0.2);color:#6ee7b7;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;">7 Styles FREE</span>
+              <span style="background:rgba(245,158,11,0.2);color:#fde047;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;">45+ Premium 🔒</span>
+              <span style="background:rgba(56,189,248,0.2);color:#7dd3fc;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;">52+ Colors</span>
+            </div>
+          </div>
+        </div>`,
+
+        // 3. Platinum Secret Hidden Vault
+        `<div class="vcd-scene">
+          <div class="vcd-headline">🕵️ Platinum Secret Hidden Vault — Nobody Can Find Your Chat!</div>
+          <div class="vcd-phone plat">
+            <div style="padding:10px 12px;border-radius:999px;background:#090e1a;border:2px solid #38bdf8;font-size:13px;font-weight:900;color:#fef08a;margin-bottom:10px;animation:vcTypeGlow 1.5s infinite;">
+              🔍 &nbsp;#7860 <span style="font-size:10.5px;color:#94a3b8;font-weight:600;">(Your Secret Code)</span>
+            </div>
+            <div class="vcd-chat-row" style="background:rgba(14,165,233,0.16);border-color:rgba(56,189,248,0.45);">
+              <div class="vcd-av" style="background:#0ea5e9;">🕵️</div>
+              <div><div style="font-size:12.5px;font-weight:900;color:#e0f2fe;">Hidden Private Chat</div><div style="font-size:10.5px;color:#7dd3fc;">Completely invisible from main list!</div></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+              <div style="background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.35);border-radius:12px;padding:9px;text-align:center;">
+                <div style="font-size:16px;">🔒</div><div style="font-size:10.5px;font-weight:800;color:#6ee7b7;">Auto-Locks</div><div style="font-size:9.5px;color:#cbd5e1;">On app minimize</div>
+              </div>
+              <div style="background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);border-radius:12px;padding:9px;text-align:center;">
+                <div style="font-size:16px;">✏️</div><div style="font-size:10.5px;font-weight:800;color:#fde047;">Custom Code</div><div style="font-size:9.5px;color:#cbd5e1;">Change anytime</div>
+              </div>
+            </div>
+          </div>
+        </div>`,
+
+        // 4. Dual PIN Decoy Vault
+        `<div class="vcd-scene">
+          <div class="vcd-headline">🛡️ Dual PIN (Decoy Vault) — Real PIN vs Fake PIN!</div>
+          <div class="vcd-phone plat">
+            <div style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.45);border-radius:14px;padding:11px;margin-bottom:9px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <span style="font-size:12.5px;font-weight:900;color:#6ee7b7;">🔑 Real PIN •••• (8821)</span>
+                <span style="background:#10b981;color:#052e16;padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:900;">REAL</span>
+              </div>
+              <div style="font-size:11px;color:#d1fae5;">Opens your private secret chats, hidden media &amp; real contacts.</div>
+            </div>
+            <div style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.45);border-radius:14px;padding:11px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <span style="font-size:12.5px;font-weight:900;color:#fde047;">🎭 Fake PIN •••• (1111)</span>
+                <span style="background:#f59e0b;color:#1c1204;padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:900;">DECOY</span>
+              </div>
+              <div style="font-size:11px;color:#fef3c7;">If someone forces your phone open, shows safe dummy chats ("Mom", "Office").</div>
+            </div>
+            <div style="text-align:center;margin-top:9px;font-size:11px;color:#93c5fd;font-weight:800;">✅ 100% Untraceable • Lifetime VIP</div>
+          </div>
+        </div>`,
+
+        // 5. 4 Official Plans + Auto-Delete
+        `<div class="vcd-scene">
+          <div class="vcd-headline">💳 4 Simple Plans + Extended Auto-Delete Timers!</div>
+          <div class="vcd-phone">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div style="background:rgba(245,158,11,0.16);border:1px solid rgba(250,204,21,0.5);border-radius:13px;padding:10px;text-align:center;">
+                <div style="font-size:11px;font-weight:800;color:#fde047;">🥇 Gold 30 Days</div>
+                <div style="font-size:19px;font-weight:900;">₹199</div>
+                <div style="font-size:9.5px;color:#cbd5e1;">10s / 1m / 1h Timer</div>
+              </div>
+              <div style="background:rgba(245,158,11,0.22);border:1px solid #fde047;border-radius:13px;padding:10px;text-align:center;">
+                <div style="font-size:11px;font-weight:800;color:#fde047;">🥇 Gold 90 Days</div>
+                <div style="font-size:19px;font-weight:900;">₹499</div>
+                <div style="font-size:9.5px;color:#cbd5e1;">24h Auto-Delete</div>
+              </div>
+              <div style="background:rgba(148,163,184,0.18);border:1px solid rgba(226,232,240,0.6);border-radius:13px;padding:10px;text-align:center;">
+                <div style="font-size:11px;font-weight:800;color:#e2e8f0;">💎 Platinum 90d</div>
+                <div style="font-size:19px;font-weight:900;">₹799</div>
+                <div style="font-size:9.5px;color:#cbd5e1;">Secret Vault #7860</div>
+              </div>
+              <div style="background:rgba(139,92,246,0.22);border:1px solid #c4b5fd;border-radius:13px;padding:10px;text-align:center;">
+                <div style="font-size:11px;font-weight:800;color:#ddd6fe;">👑 Lifetime VIP</div>
+                <div style="font-size:19px;font-weight:900;">₹2,999</div>
+                <div style="font-size:9.5px;color:#cbd5e1;">7d + Dual PIN Vault</div>
+              </div>
+            </div>
+            <div style="text-align:center;margin-top:9px;font-size:10.5px;color:#6ee7b7;font-weight:800;">🔒 Anti-Share Single-Use Keys • Free: 7h &amp; 12h Timer</div>
+          </div>
+        </div>`,
+
+        // 6. 7-Step Referral Rewards
+        `<div class="vcd-scene">
+          <div class="vcd-headline">🎁 Refer Friends &amp; Win FREE Gold &amp; Platinum Plans!</div>
+          <div class="vcd-phone">
+            <div class="vcd-chat-row" style="padding:7px 10px;"><span>📌</span><div style="font-size:11.5px;"><b>1 Ref (50 Pts):</b> +2 Extra Pinned Chats</div></div>
+            <div class="vcd-chat-row" style="padding:7px 10px;"><span>⏱️</span><div style="font-size:11.5px;"><b>7 Refs (150 Pts):</b> 3-Day Gold Trial FREE</div></div>
+            <div class="vcd-chat-row" style="padding:7px 10px;border-color:#fde047;background:rgba(245,158,11,0.18);"><span>👑</span><div style="font-size:11.5px;color:#fef08a;"><b>25 Refs (250 Pts):</b> 1-Month Gold FREE (₹199)</div></div>
+            <div class="vcd-chat-row" style="padding:7px 10px;"><span>🎟️</span><div style="font-size:11.5px;"><b>50 Refs (500 Pts):</b> REF150OFF ₹150 Coupon</div></div>
+            <div class="vcd-chat-row" style="padding:7px 10px;border-color:#38bdf8;background:rgba(14,165,233,0.18);"><span>💿</span><div style="font-size:11.5px;color:#bae6fd;"><b>70 Refs (700 Pts):</b> 5-Day Platinum Trial FREE</div></div>
+          </div>
+        </div>`
+      ];
+
+      function renderDemoTick() {
+        const sIdx = Math.min(SCENES.length - 1, Math.floor(elapsed / SCENE_SEC));
+        if (sIdx !== curScene) {
+          curScene = sIdx;
+          document.getElementById("vcdStage").innerHTML = SCENES[sIdx];
+          document.querySelectorAll("#vcdChapters .vcd-ch").forEach((b, i) => b.classList.toggle("active", i === sIdx));
+          if (elapsed > 0.2) playSceneChime();
+        }
+        const pct = Math.min(100, (elapsed / TOTAL_SEC) * 100);
+        document.getElementById("vcdProgFill").style.width = pct + "%";
+        const sec = Math.min(TOTAL_SEC, Math.floor(elapsed));
+        document.getElementById("vcdTimerLbl").textContent = "0:" + String(sec).padStart(2, "0") + " / 0:30";
+      }
+
+      function startTimer() {
+        if (timerId) clearInterval(timerId);
+        timerId = setInterval(() => {
+          elapsed += 0.1;
+          if (elapsed >= TOTAL_SEC) {
+            elapsed = TOTAL_SEC;
+            renderDemoTick();
+            clearInterval(timerId); timerId = null;
+            stopMusic();
+            return;
+          }
+          renderDemoTick();
+        }, 100);
+      }
+
+      window.openVcDemoVideoModal = function() {
+        const m = document.getElementById("vcDemo30Overlay");
+        if (!m) return;
+        m.style.display = "flex";
+        elapsed = 0; curScene = -1;
+        renderDemoTick();
+        startMusic();
+        startTimer();
+      };
+      window.closeVcDemoVideoModal = function() {
+        if (timerId) { clearInterval(timerId); timerId = null; }
+        stopMusic();
+        const m = document.getElementById("vcDemo30Overlay");
+        if (m) m.style.display = "none";
+      };
+      window.vcDemoReplay = function() {
+        elapsed = 0; curScene = -1;
+        renderDemoTick();
+        startMusic();
+        startTimer();
+      };
+      window.vcDemoJump = function(idx) {
+        elapsed = Math.max(0, Math.min(SCENES.length - 1, idx)) * SCENE_SEC;
+        curScene = -1;
+        renderDemoTick();
+        if (!musicInterval && !isMuted) startMusic();
+        startTimer();
+      };
+      window.vcDemoToggleMute = function() {
+        isMuted = !isMuted;
+        const btn = document.getElementById("vcdMuteBtn");
+        if (btn) btn.textContent = isMuted ? "🔇" : "🔊";
+        if (isMuted) stopMusic();
+        else if (document.getElementById("vcDemo30Overlay").style.display === "flex") startMusic();
+      };
+    })();
+  </script>
+
+  <script>
+    setInterval(function() {
+      const btn = document.getElementById("vcFloatingVipDemoBtn");
+      if (!btn) return;
+      const subOpen = document.getElementById("subPage") && document.getElementById("subPage").classList.contains("active");
+      const chatOpen = document.getElementById("chatView") && document.getElementById("chatView").classList.contains("active");
+      btn.style.display = (subOpen || chatOpen) ? "none" : "inline-flex";
+    }, 350);
   </script>
 </body>
 
