@@ -1,4 +1,4 @@
-const CACHE_NAME = "vaultchat-pwa-v2.7";
+const CACHE_NAME = "kavachly-pwa-v2.8";
 self.addEventListener("install", (e) => {
   self.skipWaiting();
 });
