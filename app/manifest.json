@@ -1,7 +1,7 @@
 {
-  "name": "VaultChat Pro",
-  "short_name": "VaultChat",
-  "description": "Private AES-256 Encrypted Messenger",
+  "name": "Kavachly",
+  "short_name": "Kavachly",
+  "description": "Kavachly — Private Vault & Phone Shield",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
