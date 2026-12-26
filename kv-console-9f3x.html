@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Kavachly — Admin Console v2</title>
+<style>
+  :root {
+    --bg: #060a13;
+    --sidebar: #0b1120;
+    --card: #101829;
+    --card2: #162038;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --blue: #3b82f6;
+    --cyan: #06b6d4;
+    --gold: #f59e0b;
+    --gold-soft: rgba(245, 158, 11, 0.14);
+    --green: #10b981;
+    --red: #ef4444;
+    --purple: #8b5cf6;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: radial-gradient(circle at top right, #172554 0%, #060a13 50%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    min-height: 100vh;
+  }
+
+  /* Lock Screen */
+  #lockScreen {
+    position: fixed; inset: 0; z-index: 9999;
+    background: radial-gradient(circle at top, #1e1b4b 0%, #050811 65%);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .lock-card {
+    width: 100%; max-width: 345px;
+    background: rgba(16, 24, 41, 0.96);
+    border: 1px solid rgba(245, 158, 11, 0.38);
+    border-radius: 24px; padding: 28px 22px; text-align: center;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68);
+  }
+  .lock-ico {
+    width: 64px; height: 64px; border-radius: 20px; margin: 0 auto 14px;
+    background: linear-gradient(135deg, #2563eb, #06b6d4);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; box-shadow: 0 10px 26px rgba(37, 99, 235, 0.45);
+  }
+  .pin-input {
+    width: 100%; text-align: center; font-size: 26px; letter-spacing: 10px; font-weight: 800;
+    padding: 13px; border-radius: 14px; border: 1.5px solid var(--border);
+    background: #080d18; color: #fff; margin: 14px 0 12px; outline: none;
+  }
+  .pin-input:focus { border-color: var(--gold); }
+
+  /* Shell Layout */
+  .shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 240px; flex-shrink: 0;
+    background: var(--sidebar); border-right: 1px solid var(--border);
+    padding: 16px 12px; display: flex; flex-direction: column; gap: 6px;
+    position: sticky; top: 0; height: 100vh;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px; padding: 6px 8px 16px;
+    border-bottom: 1px solid var(--border); margin-bottom: 6px;
+  }
+  .brand-logo {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: linear-gradient(135deg, #f59e0b, #b45309);
+    display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
+  }
+  .brand h1 { margin: 0; font-size: 15px; font-weight: 900; }
+  .brand small { color: var(--muted); font-size: 11px; display: flex; align-items: center; gap: 5px; }
+
+  .nav-btn {
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    padding: 11px 12px; border-radius: 12px; font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left; width: 100%;
+    transition: .16s;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+  .nav-btn.active {
+    background: linear-gradient(135deg, rgba(37,99,235,0.22), rgba(6,182,212,0.14));
+    border-color: rgba(59,130,246,0.4); color: #fff;
+  }
+  .nav-btn .ico { font-size: 16px; width: 22px; text-align: center; }
+  .side-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+
+  /* Main Area */
+  .main { flex: 1; min-width: 0; padding: 14px 16px 88px; max-width: 980px; margin: 0 auto; width: 100%; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: rgba(16, 24, 41, 0.86); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 16px; padding: 11px 14px; margin-bottom: 14px;
+  }
+  .topbar h2 { margin: 0; font-size: 16.5px; font-weight: 900; }
+  .topbar small { color: var(--muted); font-size: 11.5px; display: flex; align-items: center; gap: 5px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; }
+  .dot.err { background: var(--red); }
+  .dot.warn { background: var(--gold); }
+  .top-actions { display: flex; gap: 6px; align-items: center; }
+  .icon-btn {
+    border: 1px solid var(--border); background: var(--card2); color: var(--text);
+    border-radius: 10px; padding: 7px 11px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.96); }
+
+  /* Mobile Bottom Nav */
+  .bottom-nav {
+    display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 900;
+    background: rgba(11, 17, 32, 0.96); backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    justify-content: space-around; align-items: center;
+  }
+  .bnav-btn {
+    border: none; background: transparent; color: var(--muted); font-size: 10px; font-weight: 700;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 6px;
+    border-radius: 10px; cursor: pointer; min-width: 52px;
+  }
+  .bnav-btn span.bico { font-size: 18px; line-height: 1; }
+  .bnav-btn.active { color: #60a5fa; background: rgba(59,130,246,0.14); }
+  @media (max-width: 820px) {
+    .sidebar { display: none; }
+    .bottom-nav { display: flex; }
+    .main { padding: 12px 12px 92px; }
+  }
+
+  /* Pages */
+  .page { display: none; animation: fadeIn .18s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* KPI Grid */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-bottom: 12px; }
+  @media (max-width: 600px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 13px;
+  }
+  .kpi .lbl { color: var(--muted); font-size: 11px; font-weight: 700; }
+  .kpi .val { font-size: 22px; font-weight: 900; margin-top: 5px; }
+  .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .kpi.gold .val { color: #fbbf24; }
+  .kpi.green .val { color: #34d399; }
+  .kpi.blue .val { color: #60a5fa; }
+  .kpi.purple .val { color: #c4b5fd; }
+
+  /* Cards & Grid */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; padding: 15px; margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 14.5px; font-weight: 800; margin: 0 0 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .card-title small { color: var(--muted); font-size: 11.5px; font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) { .row2 { grid-template-columns: 1fr; } }
+  .quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .quick-tile {
+    background: var(--card2); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px; cursor: pointer; text-align: left; color: var(--text);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .quick-tile:active { transform: scale(0.97); }
+  .quick-tile b { font-size: 12.5px; }
+  .quick-tile span { font-size: 11px; color: var(--muted); }
+
+  /* Bar Chart */
+  .bar-row { margin-bottom: 10px; }
+  .bar-lbl { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .bar-track { height: 10px; background: #080d18; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width .35s ease; }
+
+  /* Forms */
+  label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin: 9px 0 5px; }
+  input, select, textarea {
+    width: 100%; background: #080d18; color: var(--text);
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; font-size: 13.5px; outline: none; font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--blue); }
+  textarea { resize: vertical; min-height: 70px; }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 11px 12px; border-radius: 13px; background: var(--card2);
+    border: 1px solid var(--border); margin-top: 8px;
+  }
+  .toggle-row b { font-size: 13px; display: block; }
+  .toggle-row span { font-size: 11.5px; color: var(--muted); }
+  .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; inset: 0; background: #334155; border-radius: 999px; transition: .2s; }
+  .slider:before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + .slider { background: var(--green); }
+  .switch input:checked + .slider:before { transform: translateX(20px); }
+
+  /* Buttons */
+  .btn {
+    border: none; border-radius: 12px; padding: 11px 14px; font-size: 13.5px; font-weight: 800;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; margin-top: 10px; color: #fff;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-blue { background: linear-gradient(135deg, #2563eb, #0ea5e9); }
+  .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #1c1204; }
+  .btn-green { background: linear-gradient(135deg, #10b981, #059669); }
+  .btn-red { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+  .btn-ghost { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+  .btn-sm { padding: 7px 10px; font-size: 11.5px; width: auto; margin: 0; border-radius: 9px; }
+
+  /* Chips & Badges */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chip {
+    border: 1px solid var(--border); background: var(--card2); color: var(--muted);
+    padding: 6px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .chip.active { background: var(--gold-soft); color: #fbbf24; border-color: rgba(245, 158, 11, 0.45); }
+
+  .item { background: var(--card2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 9px; }
+  .item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .key-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 800; color: #fbbf24;
+    background: rgba(245, 158, 11, 0.1); padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(245, 158, 11, 0.25);
+  }
+  .badge { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; }
+  .b-active { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+  .b-used { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+  .b-revoked { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+  .b-gold { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+  .b-plat { background: rgba(226, 232, 240, 0.16); color: #e2e8f0; }
+  .b-life { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; }
+  .b-free { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+  .meta { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+  .meta b { color: var(--text); }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+
+  .preview-box {
+    border-radius: 13px; padding: 10px 12px; color: #fff; font-size: 12.5px; font-weight: 700;
+    margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .plan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  @media (max-width: 520px) { .plan-grid { grid-template-columns: 1fr; } }
+  .plan-card { background: var(--card2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+  .plan-card h3 { margin: 0 0 4px; font-size: 14px; }
+  .plan-price { font-size: 20px; font-weight: 900; color: #fbbf24; }
+  .plan-url { font-size: 11px; color: #60a5fa; word-break: break-all; margin: 6px 0 8px; display: block; }
+  .note {
+    background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 12px; padding: 10px 12px; font-size: 12px; color: #fde68a; line-height: 1.45; margin-bottom: 10px;
+  }
+  .empty { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 13px; }
+  #toast {
+    position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #1e293b; color: #fff; border: 1px solid rgba(255,255,255,0.22);
+    padding: 10px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: .25s; z-index: 10000;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.55);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- Admin Lock Screen -->
+<div id="lockScreen">
+  <div class="lock-card">
+    <div class="lock-ico">🛡️</div>
+    <h2 style="margin:0 0 6px;font-size:20px;font-weight:900;">Kavachly Admin Console</h2>
+    <div style="color:var(--muted);font-size:12.5px;">Enter your private Admin PIN to continue</div>
+    <input id="pinUnlockInput" class="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter')unlockPanel()" />
+    <button class="btn btn-gold" onclick="unlockPanel()">🔓 Unlock Console</button>
+    <div id="pinErr" style="color:#fca5a5;font-size:12px;margin-top:8px;min-height:16px;"></div>
+  </div>
+</div>
+
+<div class="shell">
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">👑</div>
+      <div>
+        <h1>Kavachly Admin</h1>
+        <small>Console v2.0</small>
+      </div>
+    </div>
+    <button class="nav-btn active" data-page="dashboard" onclick="goPage('dashboard')"><span class="ico">📊</span>Dashboard</button>
+    <button class="nav-btn" data-page="users" onclick="goPage('users')"><span class="ico">👤</span>Users & Control</button>
+    <button class="nav-btn" data-page="keys" onclick="goPage('keys')"><span class="ico">🔑</span>VIP Keys</button>
+    <button class="nav-btn" data-page="control" onclick="goPage('control')"><span class="ico">📢</span>Broadcast & App</button>
+    <button class="nav-btn" data-page="payments" onclick="goPage('payments')"><span class="ico">💰</span>Payments & Plans</button>
+    <button class="nav-btn" data-page="settings" onclick="goPage('settings')"><span class="ico">⚙️</span>Settings</button>
+    <div class="side-foot">
+      <button class="nav-btn" onclick="syncAllFromFirebase(true)"><span class="ico">↻</span>Sync Firebase</button>
+      <button class="nav-btn" onclick="lockPanel()"><span class="ico">🔒</span>Lock Console</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2 id="pageHeading">📊 Dashboard</h2>
+        <small><span id="fbDot" class="dot warn"></span> <span id="fbStatusText">Connecting Firebase...</span></small>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" onclick="syncAllFromFirebase(true)">↻ Sync</button>
+        <button class="icon-btn" onclick="lockPanel()">🔒</button>
+      </div>
+    </div>
+
+    <!-- PAGE 1: DASHBOARD -->
+    <section id="page-dashboard" class="page active">
+      <div class="kpis">
+        <div class="kpi green"><div class="lbl">Total Revenue</div><div class="val" id="kpiRevenue">₹0</div><div class="sub" id="kpiSalesCount">0 sales</div></div>
+        <div class="kpi blue"><div class="lbl">Registered Accounts</div><div class="val" id="kpiUsers">0</div><div class="sub" id="kpiVipUsers">0 VIP active</div></div>
+        <div class="kpi purple"><div class="lbl">APK Downloads</div><div class="val" id="kpiDownloads">—</div><div class="sub" id="kpiLatestDl">GitHub Releases</div></div>
+        <div class="kpi gold"><div class="lbl">VIP Keys (Active)</div><div class="val" id="kpiActiveKeys">0</div><div class="sub" id="kpiUsedKeys">0 used</div></div>
+      </div>
+      <div class="note" style="margin:-4px 0 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <span>🎁 REF150OFF Claims: <b id="kpiCoupons">0</b> coupons • Latest APK: <b id="kpiLatestVer">v2.7</b></span>
+        <span id="liveUserSourceLbl" style="color:var(--green);font-weight:700;">Live: vc_users + GitHub</span>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-title"><span>📈 Revenue Breakdown by Plan</span><small>Live</small></div>
+          <div id="planChart"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>⚡ Quick Controls</span><small>One-tap</small></div>
+          <div class="quick-grid">
+            <button class="quick-tile" onclick="goPage('keys')">
+              <span style="font-size:20px;">🔑</span>
+              <b>New VIP Key</b>
+              <span>Single-use generate</span>
+            </button>
+            <button class="quick-tile" onclick="goPage('users')">
+              <span style="font-size:20px;">👤</span>
+              <b>Manage Users</b>
+              <span>VIP / Suspend / Lock</span>
+            </button>
+            <button class="quick-tile" onclick="goPage('control')">
+              <span style="font-size:20px;">📢</span>
+              <b>Send Broadcast</b>
+              <span>Live banner push</span>
+            </button>
+            <button class="quick-tile" onclick="toggleQuickMaint()">
+              <span style="font-size:20px;" id="quickMaintIco">🛠️</span>
+              <b id="quickMaintTxt">Maintenance: OFF</b>
+              <span>Tap to toggle</span>
+            </button>
+          </div>
+          <div class="note" style="margin:10px 0 0;">
+            <b>Live Status:</b> Latest Release <b>v2.7</b> • App Sync Version <b id="dashMinVer">2.7</b> • Broadcast: <b id="dashBcState">ON</b>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🕒 Recent Activity</span><small>Keys & Payments</small></div>
+        <div id="recentActivity"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: USERS & CONTROL -->
+    <section id="page-users" class="page">
+      <div class="card">
+        <div class="card-title"><span>➕ Add / Register User Manually</span><small>Kavachly Users</small></div>
+        <div class="row2">
+          <div>
+            <label>User Name</label>
+            <input id="usrName" placeholder="e.g. Rahul Sharma" />
+          </div>
+          <div>
+            <label>Vault ID</label>
+            <input id="usrVaultId" placeholder="e.g. VC-4421" style="text-transform:uppercase;" />
+          </div>
+        </div>
+        <div class="row2">
+          <div>
+            <label>Phone / Contact</label>
+            <input id="usrPhone" inputmode="tel" placeholder="e.g. 9876543210" />
+          </div>
+          <div>
+            <label>Current Plan</label>
+            <select id="usrPlan">
+              <option value="free">Free</option>
+              <option value="gold30">Gold 30 Days</option>
+              <option value="gold90">Gold 90 Days</option>
+              <option value="plat90">Platinum 90 Days</option>
+              <option value="lifetime">Lifetime VIP</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-blue" onclick="addUserRecord()">💾 Save User to Control List</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>👥 All Users & Quick Actions</span><small id="usersCountLbl">0 users</small></div>
+        <div class="chips" id="userFilterChips">
+          <button class="chip active" data-uf="all" onclick="setUserFilter('all')">All</button>
+          <button class="chip" data-uf="vip" onclick="setUserFilter('vip')">VIP</button>
+          <button class="chip" data-uf="free" onclick="setUserFilter('free')">Free</button>
+          <button class="chip" data-uf="banned" onclick="setUserFilter('banned')">Suspended</button>
+        </div>
+        <input id="userSearch" placeholder="Search name, Vault ID or phone..." oninput="renderUsers()" style="margin-bottom:10px;" />
+        <div id="usersList"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: VIP KEYS -->
+    <section id="page-keys" class="page">
+      <div class="card">
+        <div class="card-title"><span>✨ Generate Single-Use VIP Key</span><small>Anti-Share Key</small></div>
+        <div class="row2">
+          <div>
+            <label>Select Plan</label>
+            <select id="keyPlan" onchange="recalcKeyAmount()">
+              <option value="gold30">Gold Plan (30 Days) — ₹199</option>
+              <option value="gold90">Gold Plan (90 Days) — ₹499</option>
+              <option value="plat90">Platinum Plan (90 Days) — ₹799</option>
+              <option value="lifetime">Lifetime VIP — ₹2,999</option>
+            </select>
+          </div>
+          <div>
+            <label>Amount Paid (₹)</label>
+            <input id="keyAmount" type="number" value="199" />
+          </div>
+        </div>
+        <div class="row2">
+          <div><label>Buyer Name</label><input id="keyBuyerName" placeholder="e.g. Rahul Sharma" /></div>
+          <div><label>Buyer Phone / WhatsApp</label><input id="keyBuyerPhone" inputmode="tel" placeholder="e.g. 9876543210" /></div>
+        </div>
+        <div class="row2">
+          <div><label>Lock to Vault ID (Optional)</label><input id="keyVaultId" placeholder="e.g. VC-4421 (blank = any 1 phone)" style="text-transform:uppercase;" /></div>
+          <div><label>Razorpay Payment ID</label><input id="keyPaymentId" placeholder="e.g. pay_Px9..." /></div>
+        </div>
+        <div class="toggle-row">
+          <div><b>🎟️ Apply REF150OFF Coupon (-₹150)</b><span>50 Referrals par Gold 90d / Platinum 90d ke liye</span></div>
+          <label class="switch"><input type="checkbox" id="keyCoupon" onchange="recalcKeyAmount()" /><span class="slider"></span></label>
+        </div>
+        <button class="btn btn-gold" onclick="generateVipKey()">⚡ Generate & Save Key to Firebase</button>
+        <div id="lastKeyBox" style="display:none;margin-top:12px;padding:12px;border-radius:14px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.35);">
+          <div style="font-size:11.5px;color:#6ee7b7;font-weight:700;margin-bottom:5px;">✅ Key Ready to Send:</div>
+          <div class="key-code" id="lastKeyVal" style="display:inline-block;font-size:16px;"></div>
+          <div class="actions">
+            <button class="btn btn-blue btn-sm" onclick="copyText(document.getElementById('lastKeyVal').textContent, 'Key copied!')">📋 Copy Key</button>
+            <button class="btn btn-green btn-sm" onclick="copyLastKeyWhatsApp()">💬 Copy WhatsApp Msg</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🗂️ Generated VIP Keys</span><small id="keysCountLbl">0 keys</small></div>
+        <div class="chips" id="keyFilterChips">
+          <button class="chip active" data-f="all" onclick="setKeyFilter('all')">All</button>
+          <button class="chip" data-f="active" onclick="setKeyFilter('active')">Active</button>
+          <button class="chip" data-f="used" onclick="setKeyFilter('used')">Used</button>
+          <button class="chip" data-f="revoked" onclick="setKeyFilter('revoked')">Revoked</button>
+        </div>
+        <input id="keySearch" placeholder="Search key, buyer name, phone or Vault ID..." oninput="renderKeys()" style="margin-bottom:10px;" />
+        <div id="keysList"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: BROADCAST & APP CONTROL -->
+    <section id="page-control" class="page">
+      <div class="card">
+        <div class="card-title"><span>📢 Live Broadcast Banner</span><small>Har 60s mein app sync</small></div>
+        <div class="toggle-row" style="margin-top:0;">
+          <div><b>Broadcast Banner ON</b><span>App kholte hi upar notification dikhega</span></div>
+          <label class="switch"><input type="checkbox" id="cfgBcActive" onchange="updateBcPreview()" /><span class="slider"></span></label>
+        </div>
+        <label>Banner Message</label>
+        <textarea id="cfgBcText" placeholder="e.g. Kavachly v2.6 is live! Secret Hidden Vault (#7860) & 4 new plans added." oninput="updateBcPreview()"></textarea>
+        <label>Banner Color / Type</label>
+        <select id="cfgBcType" onchange="updateBcPreview()">
+          <option value="info">🔵 Info (Blue)</option>
+          <option value="success">🟢 Success / Offer (Green)</option>
+          <option value="warn">🟠 Warning / Notice (Amber)</option>
+          <option value="danger">🔴 Alert / Urgent (Red)</option>
+        </select>
+        <div id="bcPreview" class="preview-box" style="background:#1d4ed8;">
+          <span id="bcPreviewTxt">Live preview yahan dikhega...</span>
+          <span style="opacity:.75;">✕</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🚀 In-App Update Control</span><small>vc_admin/config.json</small></div>
+        <div class="note">App ke andar abhi <b>VC_APP_VERSION = 2.7</b> hai. <b>2.7</b> par popup band rahega; <b>2.8</b> set karne par purane users ko <b>Update Available</b> popup dikhega.</div>
+        <div class="row2">
+          <div><label>Minimum App Version</label><input id="cfgMinVer" placeholder="2.7" /></div>
+          <div><label>Latest APK Download URL</label><input id="cfgUpdateUrl" /></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🛠️ Maintenance Mode</span><small>Emergency Switch</small></div>
+        <div class="toggle-row" style="margin-top:0;">
+          <div><b>Maintenance Mode ON</b><span>On karte hi app par maintenance screen aa jayegi</span></div>
+          <label class="switch"><input type="checkbox" id="cfgMaintMode" /><span class="slider"></span></label>
+        </div>
+        <label>Maintenance Message</label>
+        <input id="cfgMaintMsg" placeholder="App abhi update ho raha hai. Kripya thodi der baad dobara koshish karein." />
+        <button class="btn btn-blue" onclick="publishAdminConfig()">🚀 Publish All Controls Live</button>
+        <button class="btn btn-ghost" onclick="downloadConfigJson()">⬇ Download config.json</button>
+      </div>
+    </section>
+
+    <!-- PAGE 5: PAYMENTS, COUPONS & PLANS -->
+    <section id="page-payments" class="page">
+      <div class="card">
+        <div class="card-title"><span>💳 4 Permanent Razorpay Payment Pages</span><small>One-tap Copy</small></div>
+        <div class="plan-grid">
+          <div class="plan-card"><h3>🥇 Gold Plan (30 Days)</h3><div class="plan-price">₹199</div><span class="plan-url">https://rzp.io/rzp/e3w1gIfT</span><button class="btn btn-blue btn-sm" onclick="copyText('https://rzp.io/rzp/e3w1gIfT','₹199 link copied!')">📋 Copy Link</button></div>
+          <div class="plan-card"><h3>🥇 Gold Plan (90 Days)</h3><div class="plan-price">₹499</div><span class="plan-url">https://rzp.io/rzp/wgaEZEd</span><button class="btn btn-blue btn-sm" onclick="copyText('https://rzp.io/rzp/wgaEZEd','₹499 link copied!')">📋 Copy Link</button></div>
+          <div class="plan-card"><h3>💎 Platinum Plan (90 Days)</h3><div class="plan-price">₹799</div><span class="plan-url">https://rzp.io/rzp/3Z3jhkX</span><button class="btn btn-blue btn-sm" onclick="copyText('https://rzp.io/rzp/3Z3jhkX','₹799 link copied!')">📋 Copy Link</button></div>
+          <div class="plan-card"><h3>👑 Lifetime VIP</h3><div class="plan-price">₹2,999</div><span class="plan-url">https://rzp.io/rzp/O8vaYhMZ</span><button class="btn btn-gold btn-sm" onclick="copyText('https://rzp.io/rzp/O8vaYhMZ','₹2,999 link copied!')">📋 Copy Link</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>➕ Add Payment / REF150OFF Claim</span></div>
+        <div class="row2">
+          <div><label>Customer Name</label><input id="custName" placeholder="e.g. Aman Verma" /></div>
+          <div><label>Phone / Email</label><input id="custContact" placeholder="e.g. 9876543210" /></div>
+        </div>
+        <div class="row2">
+          <div>
+            <label>Plan / Type</label>
+            <select id="custPlan">
+              <option value="Gold Plan (30 Days)">Gold Plan (30 Days) — ₹199</option>
+              <option value="Gold Plan (90 Days)">Gold Plan (90 Days) — ₹499</option>
+              <option value="Platinum Plan (90 Days)">Platinum Plan (90 Days) — ₹799</option>
+              <option value="Lifetime VIP">Lifetime VIP — ₹2,999</option>
+              <option value="REF150OFF Claim">REF150OFF Claim (50 Refs)</option>
+            </select>
+          </div>
+          <div><label>Amount Paid (₹)</label><input id="custAmt" type="number" value="199" /></div>
+        </div>
+        <div class="row2">
+          <div><label>Vault ID / Coupon / Payment ID</label><input id="custNote" placeholder="e.g. VC-4421 / REF150OFF / pay_..." /></div>
+          <div><label>Expiry Date (Optional)</label><input id="custExpiry" type="date" /></div>
+        </div>
+        <button class="btn btn-green" onclick="addCustomer()">💾 Save Payment Record</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📋 Payment & Coupon Ledger</span><button class="btn btn-ghost btn-sm" onclick="exportCustomersCsv()">⬇ CSV</button></div>
+        <input id="custSearch" placeholder="Search customer, phone, plan or REF150OFF..." oninput="renderCustomers()" style="margin-bottom:10px;" />
+        <div id="customersList"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 6: SETTINGS & SECURITY -->
+    <section id="page-settings" class="page">
+      <div class="card">
+        <div class="card-title"><span>🔥 Firebase Realtime Database</span></div>
+        <label>Firebase RTDB URL</label>
+        <input id="setFbUrl" />
+        <label>Database Auth / Secret Token (Optional — blank if public)</label>
+        <input id="setFbAuth" type="password" placeholder="Optional Firebase auth token" />
+        <button class="btn btn-blue" onclick="saveSettings()">💾 Save & Test Connection</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🔐 Admin Console PIN</span></div>
+        <label>Change Lock PIN (current default: 7860)</label>
+        <input id="setNewPin" inputmode="numeric" maxlength="8" placeholder="Enter new 4–8 digit PIN" />
+        <button class="btn btn-gold" onclick="changePin()">🔑 Update Admin PIN</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🌐 Official URLs</span></div>
+        <div class="meta" style="line-height:1.9;">
+          <b>Website:</b> https://shab98446-tech.github.io/Vaultchat-v2/<br>
+          <b>APK Latest:</b> https://github.com/shab98446-tech/Vaultchat-v2/releases/latest/download/VaultChat.Pro.apk<br>
+          <b>iPhone PWA:</b> https://shab98446-tech.github.io/Vaultchat-v2/app/
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📦 Full Data Backup</span></div>
+        <div class="row2">
+          <button class="btn btn-ghost" onclick="exportAllBackup()">⬇ Export Backup JSON</button>
+          <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">⬆ Import Backup JSON</button>
+        </div>
+        <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importAllBackup(event)" />
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Mobile Bottom Navigation -->
+<nav class="bottom-nav">
+  <button class="bnav-btn active" data-page="dashboard" onclick="goPage('dashboard')"><span class="bico">📊</span>Home</button>
+  <button class="bnav-btn" data-page="users" onclick="goPage('users')"><span class="bico">👤</span>Users</button>
+  <button class="bnav-btn" data-page="keys" onclick="goPage('keys')"><span class="bico">🔑</span>Keys</button>
+  <button class="bnav-btn" data-page="control" onclick="goPage('control')"><span class="bico">📢</span>Control</button>
+  <button class="bnav-btn" data-page="payments" onclick="goPage('payments')"><span class="bico">💰</span>Sales</button>
+  <button class="bnav-btn" data-page="settings" onclick="goPage('settings')"><span class="bico">⚙️</span>More</button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+  const DEFAULT_FB_URL = "https://vaultchatpro-default-rtdb.asia-southeast1.firebasedatabase.app";
+  const DEFAULT_APK_URL = "https://github.com/shab98446-tech/Vaultchat-v2/releases/latest/download/VaultChat.Pro.apk";
+  const PAGE_TITLES = {
+    dashboard: "📊 Dashboard",
+    users: "👤 Users & Control",
+    keys: "🔑 VIP Keys",
+    control: "📢 Broadcast & App Control",
+    payments: "💰 Payments & Plans",
+    settings: "⚙️ Settings & Security"
+  };
+  const PLANS = {
+    free:     { name: "Free",                    prefix: "FR",  price: 0,    days: 0,    badge: "b-free", color: "#64748b" },
+    gold30:   { name: "Gold Plan (30 Days)",     prefix: "G30", price: 199,  days: 30,   badge: "b-gold", color: "#f59e0b" },
+    gold90:   { name: "Gold Plan (90 Days)",     prefix: "G90", price: 499,  days: 90,   badge: "b-gold", color: "#eab308" },
+    plat90:   { name: "Platinum Plan (90 Days)", prefix: "P90", price: 799,  days: 90,   badge: "b-plat", color: "#94a3b8" },
+    lifetime: { name: "Lifetime VIP",            prefix: "VIP", price: 2999, days: 3650, badge: "b-life", color: "#8b5cf6" },
+  };
+
+  let state = {
+    fbUrl: localStorage.getItem("vca_fb_url") || DEFAULT_FB_URL,
+    fbAuth: localStorage.getItem("vca_fb_auth") || "",
+    pin: localStorage.getItem("vca_pin") || "7860",
+    keys: JSON.parse(localStorage.getItem("vca_keys") || "[]"),
+    customers: JSON.parse(localStorage.getItem("vca_customers") || "[]"),
+    users: JSON.parse(localStorage.getItem("vca_users") || "[]"),
+    appUsers: JSON.parse(localStorage.getItem("vca_app_users") || "[]"),
+    ghDownloads: JSON.parse(localStorage.getItem("vca_gh_downloads") || '{"total":null,"latest":null,"latestTag":"v2.7","releases":[]}'),
+    config: JSON.parse(localStorage.getItem("vca_config") || JSON.stringify({
+      minVersion: "2.7",
+      updateUrl: DEFAULT_APK_URL,
+      broadcastActive: true,
+      broadcastText: "Kavachly v2.6 is live! Secret Hidden Vault (#7860) & 4 plans unlocked.",
+      broadcastType: "info",
+      maintenanceMode: false,
+      maintenanceMsg: "App abhi update ho raha hai. Kripya thodi der baad dobara koshish karein.",
+      updatedAt: Date.now()
+    })),
+    keyFilter: "all",
+    userFilter: "all",
+    lastGeneratedKey: null
+  };
+
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(window._tT);
+    window._tT = setTimeout(() => el.classList.remove("show"), 2500);
+  }
+  function fbEndpoint(path) {
+    const base = state.fbUrl.replace(/\/+$/, "");
+    const q = state.fbAuth ? `?auth=${encodeURIComponent(state.fbAuth)}&t=${Date.now()}` : `?t=${Date.now()}`;
+    return `${base}/${path}.json${q}`;
+  }
+  function setFbStatus(kind, txt) {
+    document.getElementById("fbDot").className = "dot" + (kind === "err" ? " err" : (kind === "warn" ? " warn" : ""));
+    document.getElementById("fbStatusText").textContent = txt;
+  }
+  function saveLocal() {
+    localStorage.setItem("vca_fb_url", state.fbUrl);
+    localStorage.setItem("vca_fb_auth", state.fbAuth);
+    localStorage.setItem("vca_pin", state.pin);
+    localStorage.setItem("vca_keys", JSON.stringify(state.keys));
+    localStorage.setItem("vca_customers", JSON.stringify(state.customers));
+    localStorage.setItem("vca_users", JSON.stringify(state.users));
+    localStorage.setItem("vca_app_users", JSON.stringify(state.appUsers));
+    localStorage.setItem("vca_gh_downloads", JSON.stringify(state.ghDownloads));
+    localStorage.setItem("vca_config", JSON.stringify(state.config));
+  }
+
+  // Navigation
+  function goPage(pageId) {
+    document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + pageId));
+    document.querySelectorAll(".nav-btn[data-page], .bnav-btn[data-page]").forEach(b => b.classList.toggle("active", b.dataset.page === pageId));
+    document.getElementById("pageHeading").textContent = PAGE_TITLES[pageId] || "Admin Console";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // Lock / Unlock
+  function unlockPanel() {
+    const v = (document.getElementById("pinUnlockInput").value || "").trim();
+    if (v === state.pin) {
+      document.getElementById("lockScreen").style.display = "none";
+      document.getElementById("pinErr").textContent = "";
+      document.getElementById("pinUnlockInput").value = "";
+      syncAllFromFirebase(false);
+    } else {
+      document.getElementById("pinErr").textContent = "Incorrect PIN. Please try again.";
+    }
+  }
+  function lockPanel() { document.getElementById("lockScreen").style.display = "flex"; }
+
+  function randBlock(len) {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let out = "";
+    for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+  function copyText(txt, okMsg) {
+    try { navigator.clipboard.writeText(txt); toast(okMsg || "Copied!"); }
+    catch (_e) {
+      const ta = document.createElement("textarea");
+      ta.value = txt; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); ta.remove();
+      toast(okMsg || "Copied!");
+    }
+  }
+  function recalcKeyAmount() {
+    const pk = document.getElementById("keyPlan").value;
+    const p = PLANS[pk];
+    const coup = document.getElementById("keyCoupon").checked;
+    let amt = p ? p.price : 199;
+    if (coup && (pk === "gold90" || pk === "plat90")) amt = Math.max(0, amt - 150);
+    document.getElementById("keyAmount").value = amt;
+  }
+
+
+  function escHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function copyTextSafe(txt, label) {
+    if (!txt) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => toast((label || "Copied") + " ✓")).catch(() => toast(txt));
+    } else {
+      toast(txt);
+    }
+  }
+
+  function getMergedUsers() {
+    const byVid = new Map();
+    // 1. Real registered app accounts from Firebase vc_users/
+    (state.appUsers || []).forEach(au => {
+      const vid = (au.vaultId || au.phone || "").toUpperCase();
+      if (!vid) return;
+      byVid.set(vid, {
+        id: vid,
+        vaultId: vid,
+        name: au.name || "User",
+        phone: au.phone || "",
+        email: au.email || "",
+        planKey: "free",
+        status: au.status === "banned" ? "banned" : "active",
+        createdAt: au.createdAt || 0,
+        updatedAt: au.createdAt || 0,
+        fromApp: true,
+        fromAdmin: false
+      });
+    });
+    // 2. Overlay admin controls (planKey, ban status) from vc_admin/users/
+    (state.users || []).forEach(u => {
+      const vid = (u.vaultId || u.id || "").toUpperCase();
+      if (!vid) return;
+      const existing = byVid.get(vid);
+      if (existing) {
+        existing.planKey = u.planKey || existing.planKey || "free";
+        existing.status = u.status || existing.status || "active";
+        if (u.phone && !existing.phone) existing.phone = u.phone;
+        if (u.name && (!existing.name || existing.name === "User")) existing.name = u.name;
+        existing.updatedAt = Math.max(existing.updatedAt || 0, u.updatedAt || 0);
+        existing.fromAdmin = true;
+      } else {
+        byVid.set(vid, {
+          ...u,
+          vaultId: vid,
+          email: u.email || "",
+          fromApp: false,
+          fromAdmin: true
+        });
+      }
+    });
+    return Array.from(byVid.values()).sort((a, b) => (b.createdAt || b.updatedAt || 0) - (a.createdAt || a.updatedAt || 0));
+  }
+
+  async function fetchGitHubDownloads() {
+    try {
+      const res = await fetch("https://api.github.com/repos/shab98446-tech/Vaultchat-v2/releases?t=" + Date.now());
+      if (!res.ok) return;
+      const releases = await res.json();
+      if (!Array.isArray(releases)) return;
+      let total = 0;
+      let latest = 0;
+      let latestTag = "v2.7";
+      const summary = [];
+      releases.forEach((rel, idx) => {
+        const apkAssets = (rel.assets || []).filter(a => String(a.name || "").toLowerCase().endsWith(".apk"));
+        const relDl = apkAssets.reduce((s, a) => s + (Number(a.download_count) || 0), 0);
+        total += relDl;
+        if (idx === 0) {
+          latest = relDl;
+          latestTag = rel.tag_name || "v2.7";
+        }
+        summary.push({ tag: rel.tag_name || rel.name || "release", downloads: relDl });
+      });
+      state.ghDownloads = { total, latest, latestTag, releases: summary, fetchedAt: Date.now() };
+      saveLocal();
+      renderDashboard();
+    } catch (_e) {}
+  }
+
+  // Firebase Sync
+  async function syncAllFromFirebase(showMsg) {
+    setFbStatus("warn", "Syncing Firebase...");
+    try {
+      const [cfgRes, keysRes, custRes, usrRes, appUsrRes] = await Promise.all([
+        fetch(fbEndpoint("vc_admin/config")),
+        fetch(fbEndpoint("vc_admin/vip_keys")),
+        fetch(fbEndpoint("vc_admin/customers")),
+        fetch(fbEndpoint("vc_admin/users")),
+        fetch(fbEndpoint("vc_users")),
+      ]);
+      if (cfgRes.ok) {
+        const cfg = await cfgRes.json();
+        if (cfg && typeof cfg === "object") state.config = { ...state.config, ...cfg };
+      }
+      if (keysRes.ok) {
+        const kObj = await keysRes.json();
+        if (kObj && typeof kObj === "object") {
+          state.keys = Object.values(kObj).filter(Boolean).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        }
+      }
+      if (custRes.ok) {
+        const cObj = await custRes.json();
+        if (cObj && typeof cObj === "object") {
+          state.customers = Object.values(cObj).filter(Boolean).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        }
+      }
+      if (usrRes.ok) {
+        const uObj = await usrRes.json();
+        if (uObj && typeof uObj === "object") {
+          state.users = Object.values(uObj).filter(Boolean).sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+        }
+      }
+      if (appUsrRes && appUsrRes.ok) {
+        const aObj = await appUsrRes.json();
+        if (aObj && typeof aObj === "object") {
+          // Strip sensitive fields (pinHash, backupJson, pubKey) before keeping in UI state
+          state.appUsers = Object.entries(aObj)
+            .filter(([, v]) => v && typeof v === "object")
+            .map(([k, v]) => ({
+              phone: String(v.phone || k || "").trim(),
+              name: String(v.name || "User").trim(),
+              email: String(v.email || "").trim(),
+              vaultId: String(v.vaultId || k || "").toUpperCase().trim(),
+              status: String(v.status || "ACTIVE").toLowerCase(),
+              createdAt: Number(v.createdAt) || 0,
+              source: "app"
+            }))
+            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        } else {
+          state.appUsers = [];
+        }
+      }
+      // Live GitHub Releases APK download counter (public API, no token needed)
+      fetchGitHubDownloads();
+      if (cfgRes.status === 401 || cfgRes.status === 403) {
+        setFbStatus("err", "Auth needed (Settings)");
+        if (showMsg) toast("Firebase auth token chahiye");
+      } else {
+        setFbStatus("ok", "Firebase Live Connected");
+        if (showMsg) toast("Synced from Firebase ✓");
+      }
+      saveLocal(); hydrateForms(); renderAll();
+    } catch (_e) {
+      setFbStatus("err", "Offline / Local Mode");
+      if (showMsg) toast("Firebase unreachable — local mode");
+      renderAll();
+    }
+  }
+
+  // USERS & CONTROL
+  async function addUserRecord() {
+    const name = (document.getElementById("usrName").value || "").trim();
+    const vaultId = (document.getElementById("usrVaultId").value || "").trim().toUpperCase();
+    if (!name || !vaultId) { toast("Name aur Vault ID dono daalo"); return; }
+    const phone = (document.getElementById("usrPhone").value || "").trim();
+    const planKey = document.getElementById("usrPlan").value;
+    const now = Date.now();
+    const rec = { id: vaultId, name, vaultId, phone, planKey, status: "active", createdAt: now, updatedAt: now };
+    state.users = [rec, ...state.users.filter(u => u.vaultId !== vaultId)];
+    saveLocal(); renderAll();
+    document.getElementById("usrName").value = "";
+    document.getElementById("usrVaultId").value = "";
+    document.getElementById("usrPhone").value = "";
+    try {
+      await fetch(fbEndpoint("vc_admin/users/" + encodeURIComponent(vaultId)), {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec)
+      });
+      toast("User saved to Firebase ✓");
+    } catch (_e) { toast("User saved locally"); }
+  }
+
+  async function updateUserPlan(vaultId, planKey) {
+    let u = state.users.find(x => x.vaultId === vaultId);
+    if (!u) {
+      const m = getMergedUsers().find(x => x.vaultId === vaultId);
+      if (!m) return;
+      u = { id: vaultId, name: m.name, vaultId, phone: m.phone || "", email: m.email || "", planKey: "free", status: m.status || "active", createdAt: m.createdAt || Date.now(), updatedAt: Date.now() };
+      state.users.unshift(u);
+    }
+    u.planKey = planKey; u.updatedAt = Date.now();
+    saveLocal(); renderAll();
+    try {
+      await fetch(fbEndpoint("vc_admin/users/" + encodeURIComponent(vaultId)), {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ planKey, updatedAt: u.updatedAt })
+      });
+    } catch (_e) {}
+    toast(`${u.name} → ${PLANS[planKey].name}`);
+  }
+
+  async function forceLogoutUser(phone, name) {
+    const ph10 = String(phone || "").replace(/\D/g, "").slice(-10);
+    if (!ph10) { toast("Phone number nahi mila"); return; }
+    if (!confirm((name || ph10) + " ko sabhi devices se Force Logout karein?")) return;
+    try {
+      const res = await fetch(fbEndpoint("vc_sessions/" + encodeURIComponent(ph10)), {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify("LOGOUT_FORCED")
+      });
+      if (res.ok) toast("🚪 Force logout sent! 30s mein device logout hoga.");
+      else toast("⚠️ Firebase error (" + res.status + ")");
+    } catch (_e) { toast("⚠️ Network error"); }
+  }
+
+  async function toggleUserBan(vaultId) {
+    let u = state.users.find(x => x.vaultId === vaultId);
+    if (!u) {
+      const m = getMergedUsers().find(x => x.vaultId === vaultId);
+      if (!m) return;
+      u = { id: vaultId, name: m.name, vaultId, phone: m.phone || "", email: m.email || "", planKey: m.planKey || "free", status: m.status || "active", createdAt: m.createdAt || Date.now(), updatedAt: Date.now() };
+      state.users.unshift(u);
+    }
+    u.status = u.status === "banned" ? "active" : "banned";
+    u.updatedAt = Date.now();
+    saveLocal(); renderAll();
+    try {
+      await fetch(fbEndpoint("vc_admin/users/" + encodeURIComponent(vaultId)), {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: u.status, updatedAt: u.updatedAt })
+      });
+    } catch (_e) {}
+    toast(u.status === "banned" ? "User suspended ⛔" : "User restored ✓");
+  }
+
+  function quickKeyForUser(vaultId, name, phone) {
+    document.getElementById("keyBuyerName").value = name || "";
+    document.getElementById("keyBuyerPhone").value = phone || "";
+    document.getElementById("keyVaultId").value = vaultId || "";
+    goPage("keys");
+    toast("Vault ID pre-filled! Ab Plan chuno aur Generate dabao.");
+  }
+
+  async function deleteUser(vaultId) {
+    if (!confirm("User remove karein: " + vaultId + "?")) return;
+    state.users = state.users.filter(u => u.vaultId !== vaultId);
+    saveLocal(); renderAll();
+    try { await fetch(fbEndpoint("vc_admin/users/" + encodeURIComponent(vaultId)), { method: "DELETE" }); } catch (_e) {}
+    toast("User removed ✓");
+  }
+
+  function setUserFilter(f) {
+    state.userFilter = f;
+    document.querySelectorAll("#userFilterChips .chip").forEach(c => c.classList.toggle("active", c.dataset.uf === f));
+    renderUsers();
+  }
+
+  function renderUsers() {
+    const allUsers = getMergedUsers();
+    const q = (document.getElementById("userSearch").value || "").toLowerCase().trim();
+    const list = allUsers.filter(u => {
+      const isVip = u.planKey && u.planKey !== "free";
+      if (state.userFilter === "vip" && !isVip) return false;
+      if (state.userFilter === "free" && isVip) return false;
+      if (state.userFilter === "banned" && u.status !== "banned") return false;
+      if (!q) return true;
+      return [u.name, u.vaultId, u.phone, u.email, u.planKey].join(" ").toLowerCase().includes(q);
+    });
+    document.getElementById("usersCountLbl").textContent = `${list.length} / ${allUsers.length} users (${state.appUsers.length} app signups)`;
+    const box = document.getElementById("usersList");
+    if (!list.length) {
+      box.innerHTML = `<div class="empty">Abhi koi matching user nahi mila. Upar ↻ Sync dabayein ya search clear karein.</div>`;
+      return;
+    }
+    box.innerHTML = list.map(u => {
+      const p = PLANS[u.planKey] || PLANS.free;
+      const isBanned = u.status === "banned";
+      const waDigits = String(u.phone || "").replace(/[^0-9]/g, "");
+      const waNum = waDigits.length === 10 ? "91" + waDigits : waDigits;
+      const safeNameJs = String(u.name || "").replace(/\\/g, "").replace(/'/g, "");
+      const safePhoneJs = String(u.phone || "").replace(/[^0-9+]/g, "");
+      const joined = u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN") : new Date(u.updatedAt || Date.now()).toLocaleDateString("en-IN");
+      return `<div class="item">
+        <div class="item-head">
+          <div>
+            <b>${escHtml(u.name)}</b>
+            <span class="key-code" style="margin-left:6px;font-size:11.5px;">${escHtml(u.vaultId)}</span>
+            ${u.fromApp ? '<span class="badge b-active" style="margin-left:4px;font-size:9.5px;">App Signup</span>' : ''}
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <span class="badge ${p.badge}">${p.name.replace(" Plan", "")}</span>
+            <span class="badge ${isBanned ? 'b-revoked' : 'b-active'}">${isBanned ? 'Suspended' : 'Active'}</span>
+          </div>
+        </div>
+        <div class="meta">
+          ${u.phone ? "📞 <b>" + escHtml(u.phone) + "</b>" : "📞 No phone"}
+          ${u.email ? " • ✉️ " + escHtml(u.email) : ""}
+          • Joined: ${joined}
+        </div>
+        <div class="actions">
+          <button class="btn btn-gold btn-sm" onclick="quickKeyForUser('${escHtml(u.vaultId)}','${safeNameJs}','${safePhoneJs}')">🔑 Lock Key</button>
+          ${safePhoneJs ? `<button class="btn btn-ghost btn-sm" onclick="copyTextSafe('${safePhoneJs}','Phone copied')">📋 Copy No.</button>` : ""}
+          ${waNum ? `<a class="btn btn-green btn-sm" style="text-decoration:none;" href="https://wa.me/${waNum}" target="_blank">💬 WhatsApp</a>` : ""}
+          <select style="width:auto;padding:5px 8px;font-size:11.5px;border-radius:9px;" onchange="updateUserPlan('${escHtml(u.vaultId)}', this.value)">
+            ${Object.keys(PLANS).map(pk => `<option value="${pk}" ${u.planKey === pk ? 'selected' : ''}>${PLANS[pk].name}</option>`).join("")}
+          </select>
+          ${safePhoneJs ? `<button class="btn btn-ghost btn-sm" onclick="forceLogoutUser('${safePhoneJs}','${safeNameJs}')">🚪 Logout</button>` : ""}
+          <button class="btn ${isBanned ? 'btn-green' : 'btn-red'} btn-sm" onclick="toggleUserBan('${escHtml(u.vaultId)}')">${isBanned ? '↺ Unban' : '⛔ Suspend'}</button>
+          ${u.fromAdmin ? `<button class="btn btn-red btn-sm" onclick="deleteUser('${escHtml(u.vaultId)}')">🗑</button>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  // VIP KEYS
+  async function generateVipKey() {
+    const planKey = document.getElementById("keyPlan").value;
+    const plan = PLANS[planKey];
+    const buyerName = (document.getElementById("keyBuyerName").value || "").trim() || "Customer";
+    const buyerPhone = (document.getElementById("keyBuyerPhone").value || "").trim();
+    const vaultId = (document.getElementById("keyVaultId").value || "").trim().toUpperCase();
+    const paymentId = (document.getElementById("keyPaymentId").value || "").trim();
+    const amountPaid = Number(document.getElementById("keyAmount").value) || 0;
+    const couponUsed = document.getElementById("keyCoupon").checked ? "REF150OFF" : "";
+    const key = `VC-${plan.prefix}-${randBlock(4)}-${randBlock(4)}`;
+    const now = Date.now();
+    const rec = { key, planKey, planName: plan.name, days: plan.days, buyerName, buyerPhone, vaultId, paymentId, amountPaid, couponUsed, status: "active", createdAt: now, expiresAt: now + plan.days * 86400000 };
+
+    state.keys.unshift(rec);
+    state.lastGeneratedKey = rec;
+    const cust = {
+      id: "C" + now, name: buyerName, contact: buyerPhone || paymentId || "-", plan: plan.name,
+      amount: amountPaid, note: [vaultId, couponUsed, paymentId, key].filter(Boolean).join(" • "),
+      expiry: planKey === "lifetime" ? "Lifetime" : new Date(rec.expiresAt).toISOString().slice(0, 10), createdAt: now
+    };
+    state.customers.unshift(cust);
+    if (vaultId && !state.users.some(u => u.vaultId === vaultId)) {
+      state.users.unshift({ id: vaultId, name: buyerName, vaultId, phone: buyerPhone, planKey, status: "active", createdAt: now, updatedAt: now });
+    }
+    saveLocal(); renderAll();
+    document.getElementById("lastKeyVal").textContent = key;
+    document.getElementById("lastKeyBox").style.display = "block";
+    try {
+      const r1 = await fetch(fbEndpoint("vc_admin/vip_keys/" + key), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec) });
+      await fetch(fbEndpoint("vc_admin/customers/" + cust.id), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cust) });
+      toast(r1.ok ? "✅ Key generated & saved to Firebase!" : "Saved locally");
+    } catch (_e) { toast("Saved locally (offline)"); }
+  }
+
+  function copyLastKeyWhatsApp() {
+    const r = state.lastGeneratedKey; if (!r) return;
+    copyText(
+`🎉 *Kavachly — ${r.planName} Activated!*
+
+🔑 Your Single-Use VIP Key:
+*${r.key}*
+
+📲 *How to Unlock:*
+1. Open Kavachly app
+2. Go to *Settings → VIP Redeem Key*
+3. Paste the key & tap *Unlock*
+
+${r.vaultId ? `🔒 Locked to Vault ID: ${r.vaultId}\n` : ""}Valid for: ${r.days >= 3650 ? "Lifetime" : r.days + " Days"}
+Support: Supportvaultpro369@gmail.com`, "WhatsApp message copied!");
+  }
+  function copyKeyMsg(key) {
+    const r = state.keys.find(x => x.key === key);
+    if (r) { state.lastGeneratedKey = r; copyLastKeyWhatsApp(); }
+  }
+  async function setKeyStatus(key, status) {
+    const r = state.keys.find(x => x.key === key); if (!r) return;
+    r.status = status; r.updatedAt = Date.now();
+    saveLocal(); renderAll();
+    try { await fetch(fbEndpoint("vc_admin/vip_keys/" + key), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status, updatedAt: r.updatedAt }) }); } catch (_e) {}
+    toast(`Key marked ${status.toUpperCase()} ✓`);
+  }
+  async function deleteKey(key) {
+    if (!confirm("Key delete karein: " + key + "?")) return;
+    state.keys = state.keys.filter(x => x.key !== key);
+    saveLocal(); renderAll();
+    try { await fetch(fbEndpoint("vc_admin/vip_keys/" + key), { method: "DELETE" }); } catch (_e) {}
+    toast("Key deleted ✓");
+  }
+  function setKeyFilter(f) {
+    state.keyFilter = f;
+    document.querySelectorAll("#keyFilterChips .chip").forEach(c => c.classList.toggle("active", c.dataset.f === f));
+    renderKeys();
+  }
+  function renderKeys() {
+    const q = (document.getElementById("keySearch").value || "").toLowerCase().trim();
+    const list = state.keys.filter(r => {
+      if (state.keyFilter !== "all" && r.status !== state.keyFilter) return false;
+      if (!q) return true;
+      return [r.key, r.buyerName, r.buyerPhone, r.vaultId, r.planName, r.couponUsed].join(" ").toLowerCase().includes(q);
+    });
+    document.getElementById("keysCountLbl").textContent = `${list.length} / ${state.keys.length} keys`;
+    const box = document.getElementById("keysList");
+    if (!list.length) { box.innerHTML = `<div class="empty">Abhi koi VIP key nahi hai.</div>`; return; }
+    box.innerHTML = list.map(r => {
+      const pCls = (PLANS[r.planKey] && PLANS[r.planKey].badge) || "b-gold";
+      const sCls = r.status === "used" ? "b-used" : (r.status === "revoked" ? "b-revoked" : "b-active");
+      return `<div class="item">
+        <div class="item-head"><span class="key-code">${r.key}</span><div style="display:flex;gap:5px;"><span class="badge ${pCls}">${(r.planName||'').replace(" Plan","")}</span><span class="badge ${sCls}">${r.status}</span></div></div>
+        <div class="meta"><b>${r.buyerName||"Customer"}</b>${r.buyerPhone?" • "+r.buyerPhone:""} • Paid: <b>₹${r.amountPaid||0}</b>${r.couponUsed?` • <span style="color:#fbbf24;">🎟️ ${r.couponUsed}</span>`:""}${r.vaultId?` • Lock: <b>${r.vaultId}</b>`:""}</div>
+        <div class="actions">
+          <button class="btn btn-blue btn-sm" onclick="copyText('${r.key}','Key copied!')">📋 Key</button>
+          <button class="btn btn-green btn-sm" onclick="copyKeyMsg('${r.key}')">💬 Msg</button>
+          ${r.status === "active" ? `<button class="btn btn-ghost btn-sm" onclick="setKeyStatus('${r.key}','used')">✓ Used</button>` : ""}
+          ${r.status !== "revoked" ? `<button class="btn btn-red btn-sm" onclick="setKeyStatus('${r.key}','revoked')">⛔ Revoke</button>` : `<button class="btn btn-ghost btn-sm" onclick="setKeyStatus('${r.key}','active')">↺ Restore</button>`}
+          <button class="btn btn-red btn-sm" onclick="deleteKey('${r.key}')">🗑</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  // BROADCAST & CONFIG
+  function updateBcPreview() {
+    const txt = (document.getElementById("cfgBcText").value || "").trim() || "Live preview yahan dikhega...";
+    const colors = { info: "#1d4ed8", success: "#047857", warn: "#b45309", danger: "#b91c1c" };
+    document.getElementById("bcPreview").style.background = colors[document.getElementById("cfgBcType").value] || "#1d4ed8";
+    document.getElementById("bcPreviewTxt").textContent = txt;
+    document.getElementById("bcPreview").style.opacity = document.getElementById("cfgBcActive").checked ? "1" : "0.45";
+  }
+  function gatherConfig() {
+    return {
+      minVersion: (document.getElementById("cfgMinVer").value || "2.7").trim(),
+      updateUrl: (document.getElementById("cfgUpdateUrl").value || "").trim(),
+      broadcastActive: document.getElementById("cfgBcActive").checked,
+      broadcastText: (document.getElementById("cfgBcText").value || "").trim(),
+      broadcastType: document.getElementById("cfgBcType").value,
+      maintenanceMode: document.getElementById("cfgMaintMode").checked,
+      maintenanceMsg: (document.getElementById("cfgMaintMsg").value || "").trim(),
+      updatedAt: Date.now()
+    };
+  }
+  async function publishAdminConfig() {
+    state.config = gatherConfig(); saveLocal(); renderDashboard();
+    try {
+      const res = await fetch(fbEndpoint("vc_admin/config"), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(state.config) });
+      toast(res.ok ? "🚀 Controls live published! App 60s mein sync hoga." : "Saved locally (HTTP " + res.status + ")");
+    } catch (_e) { toast("Saved locally (offline)"); }
+  }
+  async function toggleQuickMaint() {
+    document.getElementById("cfgMaintMode").checked = !document.getElementById("cfgMaintMode").checked;
+    await publishAdminConfig();
+  }
+  function downloadConfigJson() {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(gatherConfig(), null, 2)], { type: "application/json" }));
+    a.download = "config.json"; a.click(); toast("config.json downloaded!");
+  }
+
+  // CUSTOMERS / PAYMENTS
+  async function addCustomer() {
+    const name = (document.getElementById("custName").value || "").trim();
+    if (!name) { toast("Customer name daalo"); return; }
+    const now = Date.now();
+    const rec = {
+      id: "C" + now, name,
+      contact: (document.getElementById("custContact").value || "").trim(),
+      plan: document.getElementById("custPlan").value,
+      amount: Number(document.getElementById("custAmt").value) || 0,
+      note: (document.getElementById("custNote").value || "").trim(),
+      expiry: document.getElementById("custExpiry").value || "",
+      createdAt: now
+    };
+    state.customers.unshift(rec); saveLocal(); renderAll();
+    document.getElementById("custName").value = "";
+    document.getElementById("custContact").value = "";
+    document.getElementById("custNote").value = "";
+    try { await fetch(fbEndpoint("vc_admin/customers/" + rec.id), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec) }); } catch (_e) {}
+    toast("Payment record saved ✓");
+  }
+  async function deleteCustomer(id) {
+    if (!confirm("Record delete karein?")) return;
+    state.customers = state.customers.filter(c => c.id !== id); saveLocal(); renderAll();
+    try { await fetch(fbEndpoint("vc_admin/customers/" + id), { method: "DELETE" }); } catch (_e) {}
+    toast("Deleted ✓");
+  }
+  function renderCustomers() {
+    const q = (document.getElementById("custSearch").value || "").toLowerCase().trim();
+    const list = state.customers.filter(c => !q || [c.name, c.contact, c.plan, c.note].join(" ").toLowerCase().includes(q));
+    const box = document.getElementById("customersList");
+    if (!list.length) { box.innerHTML = `<div class="empty">Abhi koi payment ya REF150OFF record nahi hai.</div>`; return; }
+    box.innerHTML = list.map(c => `<div class="item">
+      <div class="item-head"><b>${c.name}</b><span class="badge ${String(c.plan).includes('REF150') ? 'b-gold' : 'b-active'}">${c.plan}</span></div>
+      <div class="meta">${c.contact ? c.contact + " • " : ""}Paid: <b>₹${c.amount || 0}</b>${c.expiry ? ` • Exp: <b>${c.expiry}</b>` : ""}${c.note ? `<br>${c.note}` : ""}</div>
+      <div class="actions"><button class="btn btn-red btn-sm" onclick="deleteCustomer('${c.id}')">🗑 Delete</button></div>
+    </div>`).join("");
+  }
+  function exportCustomersCsv() {
+    const rows = [["Name","Contact","Plan","Amount","Note","Expiry"]];
+    state.customers.forEach(c => rows.push([c.name, c.contact, c.plan, c.amount, c.note, c.expiry]));
+    const csv = rows.map(r => r.map(x => `"${String(x || "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "kavachly_sales.csv"; a.click(); toast("CSV exported!");
+  }
+
+  // SETTINGS
+  function saveSettings() {
+    state.fbUrl = (document.getElementById("setFbUrl").value || DEFAULT_FB_URL).trim();
+    state.fbAuth = (document.getElementById("setFbAuth").value || "").trim();
+    saveLocal(); syncAllFromFirebase(true);
+  }
+  function changePin() {
+    const np = (document.getElementById("setNewPin").value || "").trim();
+    if (np.length < 4) { toast("Kam se kam 4 digit PIN daalo"); return; }
+    state.pin = np; saveLocal(); document.getElementById("setNewPin").value = ""; toast("Admin PIN updated ✓");
+  }
+  function exportAllBackup() {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ keys: state.keys, customers: state.customers, users: state.users, config: state.config }, null, 2)], { type: "application/json" }));
+    a.download = "kavachly_admin_console_backup.json"; a.click(); toast("Backup exported!");
+  }
+  function importAllBackup(ev) {
+    const f = ev.target.files[0]; if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const d = JSON.parse(reader.result);
+        if (Array.isArray(d.keys)) state.keys = d.keys;
+        if (Array.isArray(d.customers)) state.customers = d.customers;
+        if (Array.isArray(d.users)) state.users = d.users;
+        if (d.config) state.config = d.config;
+        saveLocal(); hydrateForms(); renderAll(); toast("Backup imported ✓");
+      } catch (_e) { toast("Invalid backup JSON"); }
+    };
+    reader.readAsText(f);
+  }
+
+  // DASHBOARD & HYDRATE
+  function renderDashboard() {
+    const activeKeys = state.keys.filter(k => k.status === "active").length;
+    const usedKeys = state.keys.filter(k => k.status === "used").length;
+    const rev = state.customers.reduce((s, c) => s + (Number(c.amount) || 0), 0);
+    const coups = state.customers.filter(c => String(c.plan || "").includes("REF150") || String(c.note || "").includes("REF150")).length;
+    const mergedUsers = getMergedUsers();
+    const vipUsers = mergedUsers.filter(u => u.planKey && u.planKey !== "free").length;
+
+    document.getElementById("kpiRevenue").textContent = "₹" + rev.toLocaleString("en-IN");
+    document.getElementById("kpiSalesCount").textContent = state.customers.length + " sales";
+    document.getElementById("kpiUsers").textContent = mergedUsers.length;
+    document.getElementById("kpiVipUsers").textContent = vipUsers + " VIP • " + state.appUsers.length + " signups";
+    document.getElementById("kpiActiveKeys").textContent = activeKeys;
+    document.getElementById("kpiUsedKeys").textContent = usedKeys + " used";
+    document.getElementById("kpiCoupons").textContent = coups;
+    const dl = state.ghDownloads || {};
+    document.getElementById("kpiDownloads").textContent = (dl.total !== null && dl.total !== undefined) ? dl.total.toLocaleString("en-IN") : "—";
+    document.getElementById("kpiLatestDl").textContent = (dl.latest !== null && dl.latest !== undefined) ? (`${dl.latestTag || "v2.7"}: ${dl.latest} dl`) : "Syncing GitHub...";
+    const lvEl = document.getElementById("kpiLatestVer");
+    if (lvEl && dl.latestTag) lvEl.textContent = dl.latestTag;
+
+    const maintOn = !!state.config.maintenanceMode;
+    document.getElementById("quickMaintTxt").textContent = maintOn ? "Maintenance: ON" : "Maintenance: OFF";
+    document.getElementById("quickMaintIco").textContent = maintOn ? "🔴" : "🛠️";
+    document.getElementById("dashMinVer").textContent = state.config.minVersion || "2.7";
+    document.getElementById("dashBcState").textContent = state.config.broadcastActive ? "ON" : "OFF";
+
+    // Revenue chart
+    const totals = { "Gold Plan (30 Days)": 0, "Gold Plan (90 Days)": 0, "Platinum Plan (90 Days)": 0, "Lifetime VIP": 0 };
+    const cols = { "Gold Plan (30 Days)": "#f59e0b", "Gold Plan (90 Days)": "#eab308", "Platinum Plan (90 Days)": "#94a3b8", "Lifetime VIP": "#8b5cf6" };
+    state.customers.forEach(c => {
+      for (const k of Object.keys(totals)) {
+        if (String(c.plan || "").includes(k.replace(" Plan", "")) || c.plan === k) totals[k] += Number(c.amount) || 0;
+      }
+    });
+    const maxVal = Math.max(100, ...Object.values(totals));
+    document.getElementById("planChart").innerHTML = Object.keys(totals).map(k => {
+      const pct = Math.round((totals[k] / maxVal) * 100);
+      return `<div class="bar-row">
+        <div class="bar-lbl"><span>${k.replace(" Plan","")}</span><b>₹${totals[k].toLocaleString("en-IN")}</b></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.max(pct, totals[k] ? 6 : 0)}%;background:${cols[k]};"></div></div>
+      </div>`;
+    }).join("");
+
+    // Recent Activity
+    const feed = [
+      ...state.appUsers.slice(0, 4).map(u => ({ ts: u.createdAt || 0, ico: "👤", title: `${escHtml(u.name)} joined (${escHtml(u.vaultId)})`, sub: `${u.phone ? "📞 " + escHtml(u.phone) : ""}${u.email ? " • ✉️ " + escHtml(u.email) : ""}` })),
+      ...state.keys.slice(0, 4).map(k => ({ ts: k.createdAt || 0, ico: "🔑", title: `${escHtml(k.key)} (${escHtml(k.status)})`, sub: `${escHtml(k.buyerName || "Customer")} • ${escHtml(k.planName)} • ₹${k.amountPaid || 0}` })),
+      ...state.customers.slice(0, 4).map(c => ({ ts: c.createdAt || 0, ico: "💰", title: `${escHtml(c.name)} — ₹${c.amount || 0}`, sub: `${escHtml(c.plan)}${c.note ? " • " + escHtml(c.note) : ""}` }))
+    ].sort((a, b) => b.ts - a.ts).slice(0, 8);
+    document.getElementById("recentActivity").innerHTML = feed.length
+      ? feed.map(f => `<div class="item" style="padding:10px 12px;margin-bottom:7px;"><div style="font-size:12.5px;font-weight:800;">${f.ico} ${f.title}</div><div class="meta" style="margin-top:2px;">${f.sub}</div></div>`).join("")
+      : `<div class="empty">Abhi koi activity nahi hai. Pehli key ya user add karke shuru karein!</div>`;
+  }
+
+  function hydrateForms() {
+    const c = state.config || {};
+    document.getElementById("cfgBcActive").checked = !!c.broadcastActive;
+    document.getElementById("cfgBcText").value = c.broadcastText || "";
+    document.getElementById("cfgBcType").value = c.broadcastType || "info";
+    document.getElementById("cfgMinVer").value = c.minVersion || "2.7";
+    document.getElementById("cfgUpdateUrl").value = c.updateUrl || DEFAULT_APK_URL;
+    document.getElementById("cfgMaintMode").checked = !!c.maintenanceMode;
+    document.getElementById("cfgMaintMsg").value = c.maintenanceMsg || "";
+    document.getElementById("setFbUrl").value = state.fbUrl;
+    document.getElementById("setFbAuth").value = state.fbAuth;
+    updateBcPreview();
+  }
+
+  function renderAll() {
+    renderDashboard();
+    renderUsers();
+    renderKeys();
+    renderCustomers();
+  }
+
+  hydrateForms();
+  renderAll();
+</script>
+</body>
+</html>
