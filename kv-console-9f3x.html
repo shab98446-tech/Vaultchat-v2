@@ -299,6 +299,7 @@
     <button class="nav-btn" data-page="keys" onclick="goPage('keys')"><span class="ico">🔑</span>VIP Keys</button>
     <button class="nav-btn" data-page="control" onclick="goPage('control')"><span class="ico">📢</span>Broadcast & App</button>
     <button class="nav-btn" data-page="payments" onclick="goPage('payments')"><span class="ico">💰</span>Payments & Plans</button>
+    <button class="nav-btn" data-page="reports" onclick="goPage('reports');loadUserReports();"><span class="ico">⚠️</span>User Reports <span id="navRepCnt" style="margin-left:auto;background:#ef4444;color:#fff;font-size:10px;padding:1px 6px;border-radius:999px;display:none;">0</span></button>
     <button class="nav-btn" data-page="settings" onclick="goPage('settings')"><span class="ico">⚙️</span>Settings</button>
     <div class="side-foot">
       <button class="nav-btn" onclick="syncAllFromFirebase(true)"><span class="ico">↻</span>Sync Firebase</button>
@@ -360,9 +361,14 @@
               <b id="quickMaintTxt">Maintenance: OFF</b>
               <span>Tap to toggle</span>
             </button>
+            <button class="quick-tile" onclick="goPage('reports');loadUserReports();">
+              <span style="font-size:20px;">⚠️</span>
+              <b id="quickRepTxt">User Reports (0)</b>
+              <span>Abuse & safety queue</span>
+            </button>
           </div>
           <div class="note" style="margin:10px 0 0;">
-            <b>Live Status:</b> Latest Release <b>v2.7</b> • App Sync Version <b id="dashMinVer">2.7</b> • Broadcast: <b id="dashBcState">ON</b>
+            <b>Live Status:</b> Latest Release <b>v3.0</b> • App Sync Version <b id="dashMinVer">3.0</b> • Broadcast: <b id="dashBcState">ON</b>
           </div>
         </div>
       </div>
@@ -572,6 +578,19 @@
     </section>
 
     <!-- PAGE 6: SETTINGS & SECURITY -->
+    <section id="page-reports" class="page">
+      <div class="card">
+        <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span>⚠️ User Safety Reports <small id="reportsCountLbl">0 reports</small></span>
+          <button class="btn btn-soft" style="width:auto;padding:6px 12px;font-size:12px;" onclick="loadUserReports(true)">↻ Refresh Reports</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin:6px 0 12px;">In-app <b>Report User</b> button se aane wali complaints (Firebase <code>/vc_reports</code>) yahan seedha dikhti hain.</div>
+        <div id="reportsListBox" style="display:grid;gap:10px;">
+          <div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;">Loading reports...</div>
+        </div>
+      </div>
+    </section>
+
     <section id="page-settings" class="page">
       <div class="card">
         <div class="card-title"><span>🔥 Firebase Realtime Database</span></div>
@@ -631,6 +650,7 @@
     keys: "🔑 VIP Keys",
     control: "📢 Broadcast & App Control",
     payments: "💰 Payments & Plans",
+    reports: "⚠️ User Reports",
     settings: "⚙️ Settings & Security"
   };
   const PLANS = {
@@ -714,6 +734,75 @@
     }
   }
   function lockPanel() { document.getElementById("lockScreen").style.display = "flex"; }
+
+  let _vcReportsCache = [];
+  async function loadUserReports(showToastMsg) {
+    const box = document.getElementById("reportsListBox");
+    const lbl = document.getElementById("reportsCountLbl");
+    const badge = document.getElementById("navRepCnt");
+    const qTxt = document.getElementById("quickRepTxt");
+    try {
+      const res = await fetch(fbEndpoint("vc_reports"));
+      const data = res.ok ? await res.json() : null;
+      const rows = [];
+      if (data && typeof data === "object") {
+        Object.keys(data).forEach(k => {
+          const r = data[k];
+          if (r && typeof r === "object") rows.push({ id: k, ...r });
+        });
+      }
+      rows.sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+      _vcReportsCache = rows;
+      const cnt = rows.length;
+      if (lbl) lbl.textContent = cnt + (cnt === 1 ? " report" : " reports");
+      if (badge) { badge.textContent = String(cnt); badge.style.display = cnt > 0 ? "inline-block" : "none"; }
+      if (qTxt) qTxt.textContent = "User Reports (" + cnt + ")";
+      if (box) {
+        if (!cnt) {
+          box.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px;">✅ Koi pending user report nahi hai.</div>';
+        } else {
+          box.innerHTML = rows.map(r => {
+            const dt = r.ts ? new Date(Number(r.ts)).toLocaleString("en-IN") : "-";
+            const rName = String(r.reportedName || "-").replace(/</g, "&lt;");
+            const rVid = String(r.reportedVaultId || "-").replace(/</g, "&lt;");
+            const byVid = String(r.reporterVaultId || "-").replace(/</g, "&lt;");
+            const reason = String(r.reason || "Other").replace(/</g, "&lt;");
+            const note = String(r.note || "").replace(/</g, "&lt;");
+            return `<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(239,68,68,0.28);border-radius:12px;padding:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <b style="color:#f8fafc;font-size:13.5px;">${rName} <span style="color:#fca5a5;">(${rVid})</span></b>
+                <span style="background:rgba(239,68,68,0.18);color:#fca5a5;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">${reason}</span>
+              </div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Reported by: <b>${byVid}</b> • ${dt}</div>
+              ${note ? `<div style="font-size:12.5px;color:#e2e8f0;background:rgba(15,23,42,0.55);padding:8px 10px;border-radius:8px;margin-bottom:8px;">${note}</div>` : ""}
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-soft" style="width:auto;padding:5px 10px;font-size:11.5px;" onclick="copyReportVid('${rVid.replace(/'/g,"")}')">📋 Copy Vault ID</button>
+                <button class="btn btn-soft" style="width:auto;padding:5px 10px;font-size:11.5px;" onclick="goPage('users')">👤 Open Users</button>
+                <button class="btn btn-soft" style="width:auto;padding:5px 10px;font-size:11.5px;color:#4ade80;" onclick="deleteUserReport('${String(r.id).replace(/'/g,"")}')">✓ Dismiss</button>
+              </div>
+            </div>`;
+          }).join("");
+        }
+      }
+      if (showToastMsg && typeof toast === "function") toast("Reports synced (" + cnt + ")");
+    } catch (_e) {
+      if (box) box.innerHTML = '<div style="padding:16px;text-align:center;color:#fca5a5;font-size:12.5px;">Reports load nahi ho paaye. Internet / Firebase rules check karein.</div>';
+    }
+  }
+  function copyReportVid(vid) {
+    try { navigator.clipboard.writeText(vid); } catch (_e) {}
+    if (typeof toast === "function") toast("Copied: " + vid);
+  }
+  async function deleteUserReport(id) {
+    if (!id || !confirm("Is report ko resolve/dismiss karke delete karein?")) return;
+    try {
+      await fetch(fbEndpoint("vc_reports/" + encodeURIComponent(id)), { method: "DELETE" });
+      loadUserReports(false);
+      if (typeof toast === "function") toast("Report dismissed!");
+    } catch (_e) {
+      if (typeof toast === "function") toast("Delete failed!");
+    }
+  }
 
   function randBlock(len) {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -840,6 +929,7 @@
         fetch(fbEndpoint("vc_admin/users")),
         fetch(fbEndpoint("vc_users")),
       ]);
+      loadUserReports(false);
       if (cfgRes.ok) {
         const cfg = await cfgRes.json();
         if (cfg && typeof cfg === "object") state.config = { ...state.config, ...cfg };
