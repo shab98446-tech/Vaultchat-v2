@@ -268,7 +268,12 @@
     box-shadow: 0 12px 30px rgba(0,0,0,0.55);
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-</style>
+    .plan-timer { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:9px; font-size:11.5px; font-weight:800; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; margin-top:7px; border:1px solid transparent; letter-spacing:0.2px; }
+    .pt-ok { background:rgba(16,185,129,0.13); color:#34d399; border-color:rgba(16,185,129,0.38); }
+    .pt-warn { background:rgba(245,158,11,0.16); color:#fbbf24; border-color:rgba(245,158,11,0.45); }
+    .pt-exp { background:rgba(239,68,68,0.18); color:#f87171; border-color:rgba(239,68,68,0.50); }
+    .pt-life { background:rgba(139,92,246,0.18); color:#c4b5fd; border-color:rgba(139,92,246,0.45); }
+  </style>
 </head>
 <body>
 
@@ -847,19 +852,85 @@
     }
   }
 
+  function fmtIstDateTime(ms) {
+    if (!ms || Number(ms) <= 0) return "";
+    try {
+      return new Date(Number(ms)).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
+    } catch (_e) { return new Date(Number(ms)).toLocaleString(); }
+  }
+  function fmtCountdownText(expMs) {
+    const diff = Number(expMs) - Date.now();
+    if (diff <= 0) return { cls: "pt-exp", text: "⛔ EXPIRED — Plan remove karein" };
+    const totalSec = Math.floor(diff / 1000);
+    const d = Math.floor(totalSec / 86400);
+    const h = Math.floor((totalSec % 86400) / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    const pad = n => String(n).padStart(2, "0");
+    if (d <= 3) {
+      return { cls: "pt-warn", text: `⚠️ ${d}d ${pad(h)}h ${pad(m)}m ${pad(s)}s bache (Expiring Soon)` };
+    }
+    return { cls: "pt-ok", text: `⏳ ${d}d ${pad(h)}h ${pad(m)}m ${pad(s)}s bache` };
+  }
+  function buildPlanTimerHtml(planKey, activatedAt, expMs) {
+    if (!planKey || planKey === "free") return "";
+    if (planKey === "lifetime") {
+      return `<div class="plan-timer pt-life">♾️ Lifetime VIP Active${activatedAt ? " • Since " + fmtIstDateTime(activatedAt) : ""}</div>`;
+    }
+    const p = PLANS[planKey];
+    const startTs = Number(activatedAt || 0);
+    let endTs = Number(expMs || 0);
+    if (!endTs && startTs && p && p.days > 0) endTs = startTs + p.days * 86400000;
+    if (!endTs) return "";
+    const info = fmtCountdownText(endTs);
+    const sub = `${startTs ? "Activated: " + fmtIstDateTime(startTs) + " • " : ""}Ends: ${fmtIstDateTime(endTs)}`;
+    return `<div class="plan-timer ${info.cls}" data-exp-ts="${endTs}"><span class="pt-live">${info.text}</span></div><div class="meta" style="margin-top:3px;font-size:11px;opacity:0.85;">📅 ${sub}</div>`;
+  }
+  function tickPlanCountdowns() {
+    document.querySelectorAll("[data-exp-ts]").forEach(el => {
+      const exp = Number(el.getAttribute("data-exp-ts") || 0);
+      if (!exp) return;
+      const info = fmtCountdownText(exp);
+      el.className = "plan-timer " + info.cls;
+      const sp = el.querySelector(".pt-live");
+      if (sp) sp.textContent = info.text;
+    });
+  }
+  setInterval(tickPlanCountdowns, 1000);
+
   function getMergedUsers() {
     const byVid = new Map();
+    // Build lookup of activated single-use keys by Vault ID
+    const usedKeyByVid = new Map();
+    (state.keys || []).forEach(k => {
+      if (!k || k.status !== "used") return;
+      const kvid = String(k.usedByVaultId || k.vaultId || "").toUpperCase();
+      if (!kvid) return;
+      const prev = usedKeyByVid.get(kvid);
+      if (!prev || Number(k.usedAt || 0) > Number(prev.usedAt || 0)) usedKeyByVid.set(kvid, k);
+    });
     // 1. Real registered app accounts from Firebase vc_users/
     (state.appUsers || []).forEach(au => {
       const vid = (au.vaultId || au.phone || "").toUpperCase();
       if (!vid) return;
+      const vipObj = (au.vip && typeof au.vip === "object") ? au.vip : null;
+      const uk = usedKeyByVid.get(vid);
+      let pk = (vipObj && vipObj.planKey) ? vipObj.planKey : (uk && uk.planKey ? uk.planKey : "free");
+      let pStart = (vipObj && vipObj.updatedAt) ? Number(vipObj.updatedAt) : (uk && uk.usedAt ? Number(uk.usedAt) : 0);
+      let pExp = (vipObj && vipObj.planExpiry) ? Number(vipObj.planExpiry) : 0;
+      if (!pExp && uk && uk.usedAt && PLANS[pk] && PLANS[pk].days > 0 && pk !== "lifetime") {
+        pExp = Number(uk.usedAt) + PLANS[pk].days * 86400000;
+      }
       byVid.set(vid, {
         id: vid,
         vaultId: vid,
         name: au.name || "User",
         phone: au.phone || "",
         email: au.email || "",
-        planKey: "free",
+        planKey: pk,
+        planActivatedAt: pStart,
+        planExpiry: pExp,
+        activeVipKey: (vipObj && vipObj.activeVipKey) || (uk && uk.key) || "",
         status: au.status === "banned" ? "banned" : "active",
         createdAt: au.createdAt || 0,
         updatedAt: au.createdAt || 0,
@@ -873,7 +944,9 @@
       if (!vid) return;
       const existing = byVid.get(vid);
       if (existing) {
-        existing.planKey = u.planKey || existing.planKey || "free";
+        if (u.planKey && u.planKey !== "free") existing.planKey = u.planKey;
+        if (!existing.planActivatedAt && (u.planActivatedAt || u.updatedAt)) existing.planActivatedAt = Number(u.planActivatedAt || u.updatedAt || 0);
+        if (!existing.planExpiry && u.planExpiry) existing.planExpiry = Number(u.planExpiry || 0);
         existing.status = u.status || existing.status || "active";
         if (u.phone && !existing.phone) existing.phone = u.phone;
         if (u.name && (!existing.name || existing.name === "User")) existing.name = u.name;
@@ -964,6 +1037,7 @@
               email: String(v.email || "").trim(),
               vaultId: String(v.vaultId || k || "").toUpperCase().trim(),
               status: String(v.status || "ACTIVE").toLowerCase(),
+              vip: (v.vip && typeof v.vip === "object") ? v.vip : null,
               createdAt: Number(v.createdAt) || 0,
               source: "app"
             }))
@@ -1125,6 +1199,7 @@
           ${u.email ? " • ✉️ " + escHtml(u.email) : ""}
           • Joined: ${joined}
         </div>
+        ${buildPlanTimerHtml(u.planKey, u.planActivatedAt || u.updatedAt, u.planExpiry)}
         <div class="actions">
           <button class="btn btn-gold btn-sm" onclick="quickKeyForUser('${escHtml(u.vaultId)}','${safeNameJs}','${safePhoneJs}')">🔑 Lock Key</button>
           ${safePhoneJs ? `<button class="btn btn-ghost btn-sm" onclick="copyTextSafe('${safePhoneJs}','Phone copied')">📋 Copy No.</button>` : ""}
@@ -1304,6 +1379,7 @@ Official Email: supportvaultpro369@gmail.com`;
       return `<div class="item">
         <div class="item-head"><span class="key-code">${r.key}</span><div style="display:flex;gap:5px;"><span class="badge ${pCls}">${(r.planName||'').replace(" Plan","")}</span><span class="badge ${sCls}">${r.status}</span></div></div>
         <div class="meta"><b>${r.buyerName||"Customer"}</b>${r.buyerPhone?" • "+r.buyerPhone:""} • Paid: <b>₹${r.amountPaid||0}</b>${r.couponUsed?` • <span style="color:#fbbf24;">🎟️ ${r.couponUsed}</span>`:""}${r.vaultId?` • Lock: <b>${r.vaultId}</b>`:""}</div>
+        ${r.status === "used" ? buildPlanTimerHtml(r.planKey, r.usedAt || r.createdAt, 0) : ""}
         <div class="actions">
           <button class="btn btn-blue btn-sm" onclick="sendKeyEmail('${r.key}')">📧 Mail</button>
           <button class="btn btn-gold btn-sm" onclick="copySupportMsg('${r.key}')">🛡️ Support</button>
