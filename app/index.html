@@ -471,8 +471,12 @@
     .vc-spoiler-ov { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 6; background: rgba(15,23,42,0.22); cursor: pointer; }
     .vc-spoiler-pill { background: rgba(15,23,42,0.82); color: #fff; font-size: 11.5px; font-weight: 800; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.32); backdrop-filter: blur(4px); }
     .tg-media-time { position: absolute; bottom: 6px; right: 6px; background: rgba(0,0,0,.52); color: #fff; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px; backdrop-filter: blur(4px); }
-    .tg-up-badge { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,.62); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
-    .tg-up-cancel { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 56px; height: 56px; border-radius: 50%; background: rgba(0,0,0,.55); border: none; color: #fff; font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+    .tg-up-badge { position: absolute; top: 8px; left: 8px; right: 8px; width: fit-content; max-width: calc(100% - 16px); background: rgba(15,23,42,.82); backdrop-filter: blur(6px); color: #fff; font-size: 10.5px; font-weight: 700; padding: 3.5px 9px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.1px; z-index: 4; }
+    .tg-up-sub { position: absolute; bottom: 8px; left: 8px; background: rgba(15,23,42,.78); color: #e2e8f0; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; z-index: 4; }
+    .tg-up-cancel { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 58px; height: 58px; border-radius: 50%; background: rgba(15,23,42,.68); backdrop-filter: blur(4px); border: none; color: #fff; font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; z-index: 4; }
+    .tg-up-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+    .vc-save-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #fff !important; background: rgba(15,23,42,.72); padding: 3px 9px; border-radius: 999px; text-decoration: none; letter-spacing: 0.1px; }
+    .vc-save-pill:active { opacity: 0.8; }
     .tg-up-ring { position: absolute; inset: 0; width: 56px; height: 56px; transform: rotate(-90deg); pointer-events: none; }
     .avatar-wrap { position: relative; flex-shrink: 0; }
     .chat-sel-badge { position: absolute; right: -2px; bottom: -2px; width: 20px; height: 20px; border-radius: 50%; background: #22c55e; color: #fff; font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg); box-shadow: 0 2px 6px rgba(0,0,0,.22); }
@@ -1610,6 +1614,7 @@
     </div>
     <div style="flex:1;display:flex;align-items:center;justify-content:center;width:100%;overflow:auto;padding:8px;" onclick="if(event.target===this) closeModal('mediaViewerModal')">
       <img id="mvImg" src="" style="max-width:100%;max-height:82vh;object-fit:contain;border-radius:6px;box-shadow:0 8px 30px rgba(0,0,0,.6);" />
+      <video id="mvVideo" controls playsinline style="display:none;width:100%;max-width:100%;max-height:82vh;object-fit:contain;border-radius:6px;background:#000;box-shadow:0 8px 30px rgba(0,0,0,.6);"></video>
     </div>
     <div id="mvCap" style="padding:10px 18px 20px;color:#f8fafc;font-size:14px;text-align:center;background:linear-gradient(0deg,rgba(0,0,0,.78),transparent);min-height:24px;"></div>
   </div>
@@ -6540,7 +6545,19 @@
     }
 
     function openModal(id) { const el = document.getElementById(id); if (el) el.classList.add("open"); }
-    function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove("open"); }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("open");
+      if (id === "mediaViewerModal") {
+        const mvVid = document.getElementById("mvVideo");
+        if (mvVid) {
+          try { mvVid.pause(); mvVid.removeAttribute("src"); mvVid.load(); } catch (_e) {}
+          mvVid.style.display = "none";
+        }
+        const mvImg = document.getElementById("mvImg");
+        if (mvImg) mvImg.style.display = "block";
+      }
+    }
 
     function openSavedMessages() {
       closeOverflowMenu();
@@ -7238,8 +7255,13 @@
       setTimeout(() => { if (box && Date.now() <= roomPinUntilTs) box.scrollTop = box.scrollHeight; }, 350);
     }
     function playInlineChatVid(ov) {
-      const wrap = ov && ov.parentElement;
-      const vid = wrap ? wrap.querySelector("video") : null;
+      const wrap = ov && ov.closest ? ov.closest(".tg-vid-card") : (ov && ov.parentElement);
+      if (!wrap) return;
+      if (typeof openMediaViewer === "function") {
+        openMediaViewer(wrap);
+        return;
+      }
+      const vid = wrap.querySelector("video");
       if (!vid) return;
       ov.style.display = "none";
       vid.controls = true;
@@ -8691,10 +8713,14 @@
       }
     };
     function cancelPendingUpload(uploadId) {
-      if (window.VaultBridge && window.VaultBridge.cancelNativeUpload) {
+      const info = pendingNativeUploads[uploadId];
+      if (info && typeof info.abort === "function") {
+        try { info.abort(); } catch (_e) {}
+      } else if (window.VaultBridge && window.VaultBridge.cancelNativeUpload) {
         window.VaultBridge.cancelNativeUpload(uploadId);
       }
       delete pendingNativeUploads[uploadId];
+      document.querySelectorAll(`.pending-up-row[data-upid="${uploadId}"]`).forEach(el => el.remove());
       renderChatMessages();
     }
     window.onNativeGalleryPhoto = async function (dataUrl, uriStr) {
@@ -8818,7 +8844,71 @@
       closeModal("attachModal");
       await pushEncryptedPayload(JSON.stringify({ t: "chk", title, items }), "☑️ " + title);
     }
-    async function uploadToSupabaseMedia(file, onProgress) {
+    function vcExtractVideoThumb(file) {
+      return new Promise((resolve) => {
+        const fallback = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160" viewBox="0 0 240 160"><rect width="240" height="160" fill="#0f172a"/><circle cx="120" cy="80" r="26" fill="rgba(255,255,255,0.14)"/><polygon points="113,68 135,80 113,92" fill="#e2e8f0"/></svg>');
+        let done = false;
+        const finish = (val) => { if (!done) { done = true; resolve(val || fallback); } };
+        const timer = setTimeout(() => finish(fallback), 2600);
+        try {
+          const url = URL.createObjectURL(file);
+          const v = document.createElement("video");
+          v.muted = true;
+          v.playsInline = true;
+          v.preload = "metadata";
+          const cleanup = () => {
+            clearTimeout(timer);
+            try { v.pause(); v.removeAttribute("src"); v.load(); } catch (_e) {}
+            try { URL.revokeObjectURL(url); } catch (_e) {}
+          };
+          v.onloadeddata = () => {
+            try {
+              const target = (isFinite(v.duration) && v.duration > 0.4) ? 0.2 : 0.05;
+              v.currentTime = target;
+            } catch (_e) { cleanup(); finish(fallback); }
+          };
+          v.onseeked = () => {
+            try {
+              const vw = v.videoWidth || 240;
+              const vh = v.videoHeight || 160;
+              const maxW = 320;
+              const scale = Math.min(1, maxW / vw);
+              const cw = Math.max(120, Math.round(vw * scale));
+              const ch = Math.max(90, Math.round(vh * scale));
+              const c = document.createElement("canvas");
+              c.width = cw;
+              c.height = ch;
+              c.getContext("2d").drawImage(v, 0, 0, cw, ch);
+              const dataUrl = c.toDataURL("image/jpeg", 0.62);
+              cleanup();
+              finish(dataUrl && dataUrl.length < 48000 ? dataUrl : fallback);
+            } catch (_e) { cleanup(); finish(fallback); }
+          };
+          v.onerror = () => { cleanup(); finish(fallback); };
+          v.src = url;
+        } catch (_e) { clearTimeout(timer); finish(fallback); }
+      });
+    }
+
+    function vcXhrUpload(url, method, headers, body, onByteProgress, ctrl) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        if (ctrl) ctrl.xhr = xhr;
+        xhr.open(method, url, true);
+        if (headers) {
+          for (const [k, val] of Object.entries(headers)) xhr.setRequestHeader(k, val);
+        }
+        xhr.upload.onprogress = (ev) => {
+          if (onByteProgress && ev.lengthComputable) onByteProgress(ev.loaded, ev.total);
+        };
+        xhr.onload = () => resolve({ status: xhr.status, responseText: xhr.responseText || "", getHeader: (n) => xhr.getResponseHeader(n) });
+        xhr.onerror = () => reject(new Error("Network error"));
+        xhr.onabort = () => { const e = new Error("cancelled"); e.cancelled = true; reject(e); };
+        xhr.send(body);
+      });
+    }
+
+    async function uploadToSupabaseMedia(file, onProgress, ctrl) {
       const safeName = String(file.name || "media.bin").replace(/[^a-zA-Z0-9._-]/g, "_");
       const roomId = (vUser && activePeer) ? getRoomId(vUser.vaultId, activePeer.vaultId) : "shared";
       const objPath = `${roomId}/${Date.now()}_${safeName}`;
@@ -8826,21 +8916,30 @@
       const publicUrl = `${SB_URL}/storage/v1/object/public/${SB_BUCKET}/${objPath}`;
       if (typeof R2_UPLOAD_URL === "string" && R2_UPLOAD_URL && file.size <= 95 * 1024 * 1024) {
         try {
-          const r2Res = await fetch(`${R2_UPLOAD_URL}?key=${encodeURIComponent(objPath)}`, {
-            method: "PUT",
-            headers: { "Content-Type": mime },
-            body: file
-          });
-          if (r2Res.ok) {
-            const r2Json = await r2Res.json();
+          if (ctrl && ctrl.aborted) { const e = new Error("cancelled"); e.cancelled = true; throw e; }
+          const r2Res = await vcXhrUpload(
+            `${R2_UPLOAD_URL}?key=${encodeURIComponent(objPath)}`,
+            "PUT",
+            { "Content-Type": mime },
+            file,
+            (loaded, total) => {
+              if (onProgress) onProgress(Math.min(99, Math.round((loaded / (total || file.size)) * 100)), loaded, total || file.size);
+            },
+            ctrl
+          );
+          if (r2Res.status >= 200 && r2Res.status < 300) {
+            const r2Json = JSON.parse(r2Res.responseText || "{}");
             if (r2Json && r2Json.url) {
               if (onProgress) onProgress(100, file.size, file.size);
               return r2Json.url;
             }
           }
-        } catch (_r2Err) {}
+        } catch (_r2Err) {
+          if (_r2Err && _r2Err.cancelled) throw _r2Err;
+        }
       }
       try {
+        if (ctrl && ctrl.aborted) { const e = new Error("cancelled"); e.cancelled = true; throw e; }
         const meta = [
           `bucketName ${btoa(SB_BUCKET)}`,
           `objectName ${btoa(objPath)}`,
@@ -8865,37 +8964,54 @@
         const chunkSize = 5 * 1024 * 1024;
         let offset = 0;
         while (offset < file.size) {
+          if (ctrl && ctrl.aborted) { const e = new Error("cancelled"); e.cancelled = true; throw e; }
           const end = Math.min(offset + chunkSize, file.size);
           const chunk = file.slice(offset, end);
-          const pRes = await fetch(loc, {
-            method: "PATCH",
-            headers: {
+          const baseOffset = offset;
+          const pRes = await vcXhrUpload(
+            loc,
+            "PATCH",
+            {
               "apikey": SB_KEY,
               "Authorization": `Bearer ${SB_KEY}`,
               "Tus-Resumable": "1.0.0",
-              "Upload-Offset": String(offset),
+              "Upload-Offset": String(baseOffset),
               "Content-Type": "application/offset+octet-stream"
             },
-            body: chunk
-          });
-          if (!pRes.ok) throw new Error("TUS chunk " + pRes.status);
+            chunk,
+            (loaded) => {
+              const cur = Math.min(file.size, baseOffset + loaded);
+              if (onProgress) onProgress(Math.min(99, Math.round((cur / file.size) * 100)), cur, file.size);
+            },
+            ctrl
+          );
+          if (pRes.status < 200 || pRes.status >= 300) throw new Error("TUS chunk " + pRes.status);
           offset = end;
           if (onProgress) onProgress(Math.round((offset / file.size) * 100), offset, file.size);
         }
         return publicUrl;
       } catch (_tusErr) {
+        if (_tusErr && _tusErr.cancelled) throw _tusErr;
         if (file.size <= 48 * 1024 * 1024) {
-          const upRes = await fetch(`${SB_URL}/storage/v1/object/${SB_BUCKET}/${objPath}`, {
-            method: "POST",
-            headers: {
+          const upRes = await vcXhrUpload(
+            `${SB_URL}/storage/v1/object/${SB_BUCKET}/${objPath}`,
+            "POST",
+            {
               "apikey": SB_KEY,
               "Authorization": `Bearer ${SB_KEY}`,
               "Content-Type": mime,
               "x-upsert": "true"
             },
-            body: file
-          });
-          if (upRes.ok) return publicUrl;
+            file,
+            (loaded, total) => {
+              if (onProgress) onProgress(Math.min(99, Math.round((loaded / (total || file.size)) * 100)), loaded, total || file.size);
+            },
+            ctrl
+          );
+          if (upRes.status >= 200 && upRes.status < 300) {
+            if (onProgress) onProgress(100, file.size, file.size);
+            return publicUrl;
+          }
         }
         throw _tusErr;
       }
@@ -8910,18 +9026,76 @@
         e.target.value = "";
         return;
       }
-      showToast(`🎬 Uploading video (${totalMb} MB)...`);
+      e.target.value = "";
+      const targetPeerId = activePeer.vaultId;
+      const upId = "up_js_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      const ctrl = { aborted: false, xhr: null };
+      const startedAt = Date.now();
+      const thumb = await vcExtractVideoThumb(f);
+      pendingNativeUploads[upId] = {
+        thumb,
+        sent: 0,
+        total: f.size,
+        pct: 0,
+        speed: "",
+        peerId: targetPeerId,
+        isJs: true,
+        abort: () => {
+          ctrl.aborted = true;
+          if (ctrl.xhr) { try { ctrl.xhr.abort(); } catch (_ex) {} }
+        }
+      };
+      const box = document.getElementById("msgsBox");
+      if (box) {
+        box.querySelectorAll(".empty-greet").forEach(el => el.remove());
+        box.insertAdjacentHTML("beforeend", `<div class="msg-row me-row pending-up-row" data-upid="${upId}"><div class="bubble me bubble-media"><div class="tg-media-wrap" style="position:relative;min-width:220px;background:#0f172a;border-radius:12px;overflow:hidden;"><img src="${thumb}" style="width:100%;max-width:240px;max-height:240px;min-height:130px;object-fit:cover;display:block;opacity:.82;"/><div class="tg-up-badge" id="up_badge_${upId}">0% • 0 KB / ${formatBytesShort(f.size)}</div><div class="tg-up-sub" id="up_sub_${upId}">Starting...</div><button class="tg-up-cancel" onclick="event.stopPropagation();cancelPendingUpload('${upId}')"><svg class="tg-up-ring" viewBox="0 0 56 56"><circle cx="28" cy="28" r="24" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="3.5"/><circle id="up_ring_${upId}" cx="28" cy="28" r="24" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="146"/></svg>✕</button><div class="tg-media-time">🕒</div></div></div></div>`);
+        box.scrollTop = box.scrollHeight;
+      }
       try {
         const url = await uploadToSupabaseMedia(f, (pct, done, tot) => {
-          const doneMb = (done / (1024 * 1024)).toFixed(1);
-          if (pct % 20 === 0 || pct === 100) showToast(`🎬 Uploading ${pct}% (${doneMb}/${totalMb} MB)`);
-        });
-        await pushEncryptedPayload(JSON.stringify({ t: "vid", v: url, name: f.name, size: f.size }), `🎬 ${f.name} (${totalMb} MB)`);
-        showToast("✓ Video sent!");
+          const info = pendingNativeUploads[upId];
+          if (!info) return;
+          info.sent = done;
+          info.total = tot || f.size;
+          info.pct = pct;
+          const elapsedSec = Math.max(0.25, (Date.now() - startedAt) / 1000);
+          const bps = done / elapsedSec;
+          const speedTxt = bps >= 1048576 ? (bps / 1048576).toFixed(1) + " MB/s" : Math.max(1, Math.round(bps / 1024)) + " KB/s";
+          const remBytes = Math.max(0, (tot || f.size) - done);
+          const etaSec = bps > 0 ? Math.ceil(remBytes / bps) : 0;
+          const etaTxt = pct >= 100 ? "Finalizing..." : (etaSec > 0 ? `${speedTxt} • ~${etaSec}s` : speedTxt);
+          info.speed = etaTxt;
+          const badge = document.getElementById("up_badge_" + upId);
+          if (badge) badge.textContent = `${pct}% • ${formatBytesShort(done)} / ${formatBytesShort(tot || f.size)}`;
+          const sub = document.getElementById("up_sub_" + upId);
+          if (sub) sub.textContent = etaTxt;
+          const ring = document.getElementById("up_ring_" + upId);
+          if (ring) {
+            const ratio = Math.min(1, Math.max(0.03, pct / 100));
+            ring.style.strokeDashoffset = String((150.8 * (1 - ratio)).toFixed(1));
+          }
+        }, ctrl);
+        if (ctrl.aborted) return;
+        const badge = document.getElementById("up_badge_" + upId);
+        if (badge) badge.textContent = "100% • Sending...";
+        const sub = document.getElementById("up_sub_" + upId);
+        if (sub) sub.textContent = "Encrypting...";
+        const hasRealThumb = thumb && thumb.startsWith("data:image/jpeg") && thumb.length < 48000;
+        const payload = { t: "vid", v: url, name: f.name, size: f.size };
+        if (hasRealThumb) payload.thumb = thumb;
+        if (activePeer && activePeer.vaultId === targetPeerId) {
+          await pushEncryptedPayload(JSON.stringify(payload), `🎬 ${f.name} (${totalMb} MB)`);
+        }
+        delete pendingNativeUploads[upId];
+        document.querySelectorAll(`.pending-up-row[data-upid="${upId}"]`).forEach(el => el.remove());
+        renderChatMessages();
       } catch (err) {
-        showToast("⚠️ Upload error: " + (err && err.message ? err.message : "Supabase/Internet check karein"));
+        delete pendingNativeUploads[upId];
+        document.querySelectorAll(`.pending-up-row[data-upid="${upId}"]`).forEach(el => el.remove());
+        if (!(err && err.cancelled)) {
+          showToast("⚠️ Upload fail: " + (err && err.message ? err.message : "Internet check karein"));
+        }
       }
-      e.target.value = "";
     }
     async function sendEncryptedFile(e) {
       const f = e.target.files && e.target.files[0];
@@ -10761,24 +10935,58 @@
     }
     let mvLastReplyTxt = "📷";
     let mvCurrentSrc = "";
+    let mvCurrentType = "img";
+    let mvCurrentName = "";
     function openMediaViewer(el) {
       if (justLongPressed) { justLongPressed = false; return; }
       if (Object.keys(selectedMsgs).length > 0) { const row = el.closest(".msg-row[data-msgid]"); if (row) toggleMsgSelect(row.getAttribute("data-msgid")); return; }
-      const src = el.getAttribute("data-src") || el.querySelector("img")?.src || "";
+      const mediaType = el.getAttribute("data-type") || (el.classList.contains("tg-vid-card") ? "vid" : "img");
+      const src = el.getAttribute("data-src") || (mediaType === "vid" ? (el.querySelector("video")?.getAttribute("src") || "") : (el.querySelector("img")?.src || ""));
+      if (!src) return;
       const cap = el.getAttribute("data-cap") || "";
-      const sender = el.getAttribute("data-sender") || "Photo";
+      const sender = el.getAttribute("data-sender") || (mediaType === "vid" ? "Video" : "Photo");
       const tm = el.getAttribute("data-time") || "";
+      const name = el.getAttribute("data-name") || "";
+      const poster = el.getAttribute("data-poster") || "";
       mvCurrentSrc = src;
-      document.getElementById("mvImg").src = src;
+      mvCurrentType = mediaType;
+      mvCurrentName = name;
+      const mvImg = document.getElementById("mvImg");
+      const mvVid = document.getElementById("mvVideo");
+      if (mediaType === "vid" && mvVid) {
+        if (mvImg) { mvImg.style.display = "none"; mvImg.src = ""; }
+        mvVid.style.display = "block";
+        if (poster) mvVid.setAttribute("poster", poster);
+        else mvVid.removeAttribute("poster");
+        const cleanSrc = String(src).split("#")[0];
+        mvVid.src = cleanSrc;
+        mvVid.currentTime = 0;
+        mvVid.play().catch(() => {});
+        mvLastReplyTxt = cap ? ("🎬 " + cap) : "🎬 Video";
+      } else {
+        if (mvVid) {
+          try { mvVid.pause(); mvVid.removeAttribute("src"); mvVid.load(); } catch (_e) {}
+          mvVid.style.display = "none";
+        }
+        if (mvImg) {
+          mvImg.style.display = "block";
+          mvImg.src = src;
+        }
+        mvLastReplyTxt = cap ? ("📷 " + cap) : "📷";
+      }
       document.getElementById("mvTitle").textContent = sender;
       document.getElementById("mvSub").textContent = tm;
       document.getElementById("mvCap").textContent = cap;
-      mvLastReplyTxt = cap ? ("📷 " + cap) : "📷";
       document.getElementById("mediaViewerModal").classList.add("open");
     }
     function saveCurrentViewerMedia() {
       if (!mvCurrentSrc) return;
-      saveMediaToGallery(mvCurrentSrc, "img", "VaultChat_Photo_" + Date.now() + ".jpg");
+      const cleanSrc = String(mvCurrentSrc).split("#")[0];
+      if (mvCurrentType === "vid") {
+        saveMediaToGallery(cleanSrc, "vid", mvCurrentName || ("VaultChat_Video_" + Date.now() + ".mp4"));
+      } else {
+        saveMediaToGallery(cleanSrc, "img", mvCurrentName || ("VaultChat_Photo_" + Date.now() + ".jpg"));
+      }
     }
     window.onNativeGallerySaved = function(ok, info) {
       if (ok) showToast("✅ Gallery mein save ho gaya!");
@@ -11827,8 +12035,13 @@
               const mbTxt = obj.size ? ` (${(obj.size/(1024*1024)).toFixed(1)} MB)` : "";
               const capHtml = obj.cap ? `<div style="padding:5px 7px 2px;font-size:13px;">${String(obj.cap).replace(/</g,"&lt;")}</div>` : "";
               const vidSrc = String(obj.v || "") + (String(obj.v || "").includes("#") ? "" : "#t=0.1");
+              const vidPoster = (obj.thumb && String(obj.thumb).startsWith("data:image/")) ? String(obj.thumb).replace(/"/g, "&quot;") : "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
               const _spVid = !!appPrefs.show18Plus;
-              html = qHtml + `<div class="tg-media-wrap tg-vid-card${_spVid ? ' vc-spoiler-blur' : ''}" style="position:relative;min-width:220px;background:#0f172a;border-radius:12px;overflow:hidden;">${_spVid ? '<div class="vc-spoiler-ov" onclick="event.stopPropagation();revealSpoilerMedia(this.parentElement)"><span class="vc-spoiler-pill">👁 Tap to view video</span></div>' : ''}<video playsinline preload="metadata" poster="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=" src="${vidSrc}" onloadedmetadata="pinRoomScrollIfNeeded()" onplay="var ov=this.parentElement.querySelector('.tg-vid-ov');if(ov)ov.style.display='none';this.controls=true;" style="width:100%;max-width:260px;max-height:260px;min-height:140px;object-fit:cover;display:block;background:#0f172a;"></video><div class="tg-vid-ov" onclick="event.stopPropagation();playInlineChatVid(this)" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(15,23,42,0.16),rgba(15,23,42,0.52));cursor:pointer;"><div style="width:50px;height:50px;border-radius:50%;background:rgba(0,0,0,0.62);backdrop-filter:blur(6px);border:1.5px solid rgba(255,255,255,0.45);display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;padding-left:3px;box-shadow:0 4px 14px rgba(0,0,0,0.35);">▶</div><div style="margin-top:6px;padding:2px 9px;border-radius:999px;background:rgba(0,0,0,0.55);color:#fff;font-size:11px;font-weight:700;">🎬 Video${mbTxt}</div></div></div>` + capHtml + `<div style="padding:3px 6px 2px;"><a href="${obj.v}" onclick="event.preventDefault();event.stopPropagation();saveMediaToGallery(this.getAttribute('href'),'vid',this.getAttribute('download'))" download="${String(obj.name||"VaultChat_Video.mp4").replace(/"/g,"")}" style="font-size:11px;font-weight:700;color:var(--accent);text-decoration:none;">💾 Save to Gallery${mbTxt}</a></div>`;
+              const _vidCapStr = obj.cap ? String(obj.cap).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;") : "";
+              const _vidSender = isMe ? "You" : (activePeer ? String(activePeer.name || "").replace(/"/g, "&quot;") : "Contact");
+              const _vidTime = mDateObj.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+              const _vidName = String(obj.name || "VaultChat_Video.mp4").replace(/"/g, "");
+              html = qHtml + `<div class="tg-media-wrap tg-vid-card${_spVid ? ' vc-spoiler-blur' : ''}" data-type="vid" data-src="${obj.v}" data-name="${_vidName}" data-cap="${_vidCapStr}" data-sender="${_vidSender}" data-time="${_vidTime}" data-poster="${vidPoster}" onclick="event.stopPropagation();if(this.classList.contains('vc-spoiler-blur')){revealSpoilerMedia(this);return;}openMediaViewer(this)" style="position:relative;min-width:220px;background:#0f172a;border-radius:12px;overflow:hidden;cursor:pointer;">${_spVid ? '<div class="vc-spoiler-ov" onclick="event.stopPropagation();revealSpoilerMedia(this.parentElement)"><span class="vc-spoiler-pill">👁 Tap to view video</span></div>' : ''}<video playsinline muted preload="metadata" poster="${vidPoster}" src="${vidSrc}" onloadedmetadata="pinRoomScrollIfNeeded()" style="width:100%;max-width:260px;max-height:260px;min-height:140px;object-fit:cover;display:block;background:#0f172a;pointer-events:none;"></video><div class="tg-vid-ov" onclick="event.stopPropagation();playInlineChatVid(this)" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(15,23,42,0.16),rgba(15,23,42,0.52));cursor:pointer;"><div style="width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,0.62);backdrop-filter:blur(6px);border:1.5px solid rgba(255,255,255,0.5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;padding-left:3px;box-shadow:0 4px 14px rgba(0,0,0,0.35);">▶</div><div style="margin-top:6px;padding:2px 9px;border-radius:999px;background:rgba(0,0,0,0.58);color:#fff;font-size:11px;font-weight:700;">🎬 Video${mbTxt}</div></div></div>` + capHtml + `<div style="padding:4px 4px 2px;"><a class="vc-save-pill" href="${obj.v}" onclick="event.preventDefault();event.stopPropagation();saveMediaToGallery(this.getAttribute('href'),'vid',this.getAttribute('download'))" download="${_vidName}">💾 Save to Gallery${mbTxt}</a></div>`;
               plainForReply = "🎬 Video";
             }
             else if (obj.t === "aud") { html = qHtml + (obj.name ? `<div style="font-size:11px;font-weight:700;margin-bottom:3px;">🎵 ${obj.name}</div>` : "") + `<audio controls src="${obj.v}" style="max-width:210px;height:34px;"></audio>`; plainForReply = "🎙️"; }
@@ -11866,7 +12079,9 @@
           if (activePeer && up.peerId === activePeer.vaultId) {
             const existingUp = box.querySelector(`.pending-up-row[data-upid="${upId}"]`);
             if (!existingUp) {
-              box.insertAdjacentHTML("beforeend", `<div class="msg-row me-row pending-up-row" data-upid="${upId}"><div class="bubble me bubble-media"><div class="tg-media-wrap"><img src="${up.thumb}" style="max-width:220px;max-height:260px;object-fit:cover;display:block;opacity:.85;"/><div class="tg-up-badge" id="up_badge_${upId}">${formatBytesShort(up.sent)} / ${formatBytesShort(up.total)}</div><button class="tg-up-cancel" onclick="event.stopPropagation();cancelPendingUpload('${upId}')"><svg class="tg-up-ring" viewBox="0 0 56 56"><circle cx="28" cy="28" r="24" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="3"/><circle id="up_ring_${upId}" cx="28" cy="28" r="24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="145"/></svg>✕</button><div class="tg-media-time">🕒</div></div></div></div>`);
+              const _pct = up.total > 0 ? Math.min(100, Math.round((up.sent / up.total) * 100)) : (up.pct || 0);
+              const _dash = (150.8 * (1 - Math.min(1, Math.max(0.03, _pct / 100)))).toFixed(1);
+              box.insertAdjacentHTML("beforeend", `<div class="msg-row me-row pending-up-row" data-upid="${upId}"><div class="bubble me bubble-media"><div class="tg-media-wrap" style="position:relative;min-width:220px;background:#0f172a;border-radius:12px;overflow:hidden;"><img src="${up.thumb}" style="width:100%;max-width:240px;max-height:240px;min-height:130px;object-fit:cover;display:block;opacity:.82;"/><div class="tg-up-badge" id="up_badge_${upId}">${_pct}% • ${formatBytesShort(up.sent)} / ${formatBytesShort(up.total)}</div><div class="tg-up-sub" id="up_sub_${upId}">${up.speed || 'Uploading...'}</div><button class="tg-up-cancel" onclick="event.stopPropagation();cancelPendingUpload('${upId}')"><svg class="tg-up-ring" viewBox="0 0 56 56"><circle cx="28" cy="28" r="24" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="3.5"/><circle id="up_ring_${upId}" cx="28" cy="28" r="24" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="${_dash}"/></svg>✕</button><div class="tg-media-time">🕒</div></div></div></div>`);
             }
           }
         }
