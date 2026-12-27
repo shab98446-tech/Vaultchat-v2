@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>VaultChat Pro</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
+  <title>Kavachly</title>
   <style>
     :root {
       --bg: #f0f2f5;
@@ -41,8 +41,10 @@
       --nav-bg: rgba(29,39,51,0.92);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-    .screen { display: none; flex-direction: column; height: 100vh; width: 100%; position: relative; }
+    html { margin: 0; padding: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); position: fixed; inset: 0; width: 100%; height: var(--app-vh, 100dvh); display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: none; }
+    .screen { display: none; flex-direction: column; height: 100%; min-height: 0; width: 100%; position: relative; overflow: hidden; }
+    #roomHeaderWrap { flex-shrink: 0; position: relative; z-index: 25; }
     .screen.active { display: flex; }
 
     .tg-top { background: var(--panel); padding: 12px 14px 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; position: relative; }
@@ -60,8 +62,11 @@
     .fbadge { background: var(--accent); color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 999px; font-weight: 700; }
     .ftab:not(.active) .fbadge { background: #9ca3af; }
 
-    .menu-pop { display: none; position: absolute; top: 52px; right: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.18); width: 220px; z-index: 95; overflow: hidden; padding: 6px 0; }
+    .menu-pop { display: none; position: absolute; top: 52px; right: 12px; background: #ffffff; border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.28); width: 220px; z-index: 220; overflow: hidden; padding: 6px 0; transform: translateZ(0); -webkit-transform: translateZ(0); backdrop-filter: none !important; -webkit-backdrop-filter: none !important; isolation: isolate; }
+    body.dark .menu-pop, body[class*="app-"][class*="-vip"] .menu-pop { background: #121826; border-color: rgba(255,255,255,0.16); }
     .menu-pop.open { display: block; }
+    #roomMenu.menu-pop { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 64px); right: 12px; z-index: 950 !important; max-height: 72vh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+
     .menu-item { display: flex; align-items: center; gap: 12px; padding: 11px 16px; font-size: 14px; font-weight: 500; cursor: pointer; color: var(--text); }
     .menu-item:active { background: var(--pill); }
     .menu-sep { height: 1px; background: var(--border); margin: 4px 0; }
@@ -69,7 +74,7 @@
     .body { flex: 1; overflow-y: auto; padding-bottom: 92px; }
     .pad-body { flex: 1; overflow-y: auto; padding: 14px 14px 96px; }
 
-    .chat-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; background: var(--panel); border-bottom: 1px solid var(--border); cursor: pointer; }
+    .chat-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; background: var(--panel); border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .chat-row:active { background: var(--pill); }
     .avatar { width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #2aabee, #1c88c4); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; flex-shrink: 0; overflow: hidden; }
     .avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -155,12 +160,12 @@
     .wall-cat-bar::-webkit-scrollbar { display: none; }
     .wall-cat-pill { flex-shrink: 0; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--pill); color: var(--muted); border: 1px solid var(--border); cursor: pointer; transition: all .18s; }
     .wall-cat-pill.active { background: var(--accent); color: #fff; border-color: transparent; box-shadow: 0 3px 10px rgba(0,0,0,0.16); }
-    .wall-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; padding: 8px 12px 12px; }
-    .wall-tile { height: 136px; border-radius: 14px; cursor: pointer; border: 2.5px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 6px; font-size: 10.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.75); position: relative; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.12); transition: transform .14s; }
+    .wall-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 136px; gap: 8px; padding: 8px 12px 14px; contain: layout; }
+    .wall-tile { height: 136px; min-width: 0; box-sizing: border-box; border-radius: 14px; cursor: pointer; border: 2.5px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 6px; font-size: 10.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.85); position: relative; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.16); contain: paint; }
     .wall-tile:active { transform: scale(0.96); }
-    .wall-tile.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255,255,255,0.45), 0 4px 14px rgba(0,0,0,0.24); }
-    .wall-tile .wall-chk { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 32px; height: 32px; border-radius: 50%; background: rgba(15,23,42,0.58); backdrop-filter: blur(4px); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; border: 1.5px solid rgba(255,255,255,0.75); }
-    .wall-tile .wall-lbl { background: rgba(0,0,0,0.34); backdrop-filter: blur(3px); padding: 2px 7px; border-radius: 8px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wall-tile.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255,255,255,0.5), 0 4px 12px rgba(0,0,0,0.28); }
+    .wall-tile .wall-chk { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 32px; height: 32px; border-radius: 50%; background: rgba(15,23,42,0.78); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; border: 1.5px solid rgba(255,255,255,0.85); }
+    .wall-tile .wall-lbl { background: rgba(0,0,0,0.56); padding: 2px 7px; border-radius: 8px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
 
     .prof-hero { text-align: center; padding: 14px 16px 10px; }
     .prof-avatar-lg { width: 92px; height: 92px; border-radius: 50%; margin: 0 auto; background: linear-gradient(135deg, #2aabee, #1d7fb8); color: #fff; font-size: 36px; font-weight: 800; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; border: 3px solid var(--panel); box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
@@ -179,7 +184,7 @@
     .btn-red { background: rgba(239,68,68,0.15); color: #dc2626; }
     .chip { background: var(--pill); color: var(--text); border: none; padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; }
 
-    .room-header-wrap { background: var(--chat-bg); padding: 10px 10px 6px; display: flex; align-items: center; gap: 8px; position: relative; }
+    .room-header-wrap { background: var(--chat-bg); padding: 10px 10px 6px; display: flex; align-items: center; gap: 8px; position: relative;  position: relative; z-index: 300; }
     .room-pill-back { width: 40px; height: 40px; border-radius: 50%; background: rgba(15,23,42,0.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.22); color: #ffffff; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
     .room-pill-info { flex: 1; min-width: 0; background: rgba(15,23,42,0.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.22); color: #ffffff; border-radius: 999px; padding: 4px 12px 4px 6px; display: flex; align-items: center; gap: 9px; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
     .room-pill-actions { background: rgba(15,23,42,0.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.22); color: #ffffff; border-radius: 999px; padding: 2px 4px; display: flex; align-items: center; box-shadow: 0 4px 14px rgba(0,0,0,0.25); flex-shrink: 0; }
@@ -187,9 +192,9 @@
     .room-pill-info #roomSub { color: rgba(226,232,240,0.92) !important; }
     .room-pill-actions .icon-btn { color: #ffffff !important; }
 
-    .msgs { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 7px; background: var(--chat-bg); background-size: cover; background-position: center; }
+    .msgs { flex: 1 1 0%; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 4px; background: var(--chat-bg); background-size: cover; background-position: center; position: relative; z-index: 1; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; overflow-anchor: auto; scroll-behavior: auto; }
     .empty-greet { margin: auto; background: rgba(0,0,0,0.34); color: #fff; padding: 20px 22px; border-radius: 20px; text-align: center; max-width: 240px; cursor: pointer; }
-    .bubble { max-width: 82%; padding: 8px 12px 7px; border-radius: var(--msg-radius); font-size: var(--msg-size); line-height: 1.42; word-break: break-word; box-shadow: 0 1px 3px rgba(0,0,0,0.10); }
+    .bubble { min-width: 72px; max-width: 82%; width: fit-content; box-sizing: border-box; padding: 8px 12px 7px; border-radius: var(--msg-radius); font-size: var(--msg-size); line-height: 1.42; overflow-wrap: break-word; word-break: break-word; box-shadow: 0 1px 3px rgba(0,0,0,0.10); }
     .bubble.me { align-self: flex-end; background: var(--bubble-me); color: var(--bubble-me-text, var(--text)); border-bottom-right-radius: 5px; }
     .bubble.me .meta { color: var(--bubble-me-meta, var(--muted)); }
     .bubble.me a { color: #e0f2fe; }
@@ -237,16 +242,16 @@
     body.bstyle-aquajelly .bubble.them { background: linear-gradient(160deg, rgba(255,255,255,0.96), rgba(224,242,254,0.92) 55%, rgba(186,230,253,0.92)) !important; color: #0f172a !important; border-bottom-left-radius: 6px !important; box-shadow: 0 8px 20px rgba(2,132,199,0.18), inset 0 4px 8px rgba(255,255,255,0.95), inset 0 -4px 8px rgba(125,211,252,0.45); }
     body.bstyle-aquajelly .bubble::before { content: ""; position: absolute; top: 4px; left: 14px; right: 14px; height: 8px; border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,0.68), rgba(255,255,255,0)); pointer-events: none; }
     body.bstyle-gold3d .bubble { position: relative; border-radius: 20px !important; border: 1.5px solid rgba(253,224,71,0.75); padding: 10px 14px 8px; }
-    body.bstyle-gold3d .bubble.me { background: linear-gradient(145deg, #fde047 0%, #f59e0b 45%, #b45309 100%) !important; color: #1c1204 !important; font-weight: 600; border-bottom-right-radius: 6px !important; box-shadow: 0 8px 20px rgba(245,158,11,0.38), inset 0 2px 4px rgba(255,255,255,0.72), inset 0 -3px 6px rgba(120,53,15,0.45); }
-    body.bstyle-gold3d .bubble.me .meta { color: #451a03 !important; }
+    body.bstyle-gold3d .bubble.me { background: linear-gradient(145deg, #d97706 0%, #b45309 55%, #78350f 100%) !important; color: #fffbeb !important; font-weight: 600; border-bottom-right-radius: 6px !important; box-shadow: 0 4px 12px rgba(180,83,9,0.32); text-shadow: 0 1px 1px rgba(0,0,0,0.22); }
+    body.bstyle-gold3d .bubble.me .meta { color: #fde68a !important; }
     body.bstyle-gold3d .bubble.them { background: linear-gradient(145deg, #292012 0%, #1c1408 100%) !important; color: #fef08a !important; border: 1.5px solid rgba(250,204,21,0.45); border-bottom-left-radius: 6px !important; box-shadow: 0 8px 18px rgba(0,0,0,0.35), inset 0 1px 2px rgba(253,224,71,0.22); }
     body.bstyle-gold3d .bubble.them .meta { color: #eab308 !important; }
     body.bstyle-goldglass .bubble { position: relative; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 22px !important; border: 1.5px solid rgba(250,204,21,0.65); }
-    body.bstyle-goldglass .bubble.me { background: linear-gradient(135deg, rgba(250,204,21,0.34), rgba(217,119,6,0.42)) !important; color: #fffbeb !important; box-shadow: 0 8px 20px rgba(217,119,6,0.28), inset 0 1px 4px rgba(255,255,255,0.45); }
+    body.bstyle-goldglass .bubble.me { background: linear-gradient(135deg, rgba(180,83,9,0.82), rgba(120,53,15,0.88)) !important; color: #fffbeb !important; font-weight: 600; box-shadow: 0 6px 16px rgba(120,53,15,0.32); }
     body.bstyle-goldglass .bubble.them { background: linear-gradient(135deg, rgba(30,24,14,0.72), rgba(69,26,3,0.55)) !important; color: #fef3c7 !important; box-shadow: 0 6px 16px rgba(0,0,0,0.28); }
     body.bstyle-goldfoil .bubble { position: relative; border-radius: 18px !important; border: 1.5px solid #fde047; }
-    body.bstyle-goldfoil .bubble.me { background: repeating-linear-gradient(125deg, #fde047 0px, #f59e0b 10px, #fbbf24 20px, #d97706 30px) !important; color: #1c1204 !important; font-weight: 700; border-bottom-right-radius: 5px !important; box-shadow: 0 7px 18px rgba(217,119,6,0.38), inset 0 1px 3px rgba(255,255,255,0.75); }
-    body.bstyle-goldfoil .bubble.me .meta { color: #451a03 !important; }
+    body.bstyle-goldfoil .bubble.me { background: repeating-linear-gradient(125deg, #b45309 0px, #d97706 12px, #92400e 24px) !important; color: #fffbeb !important; font-weight: 600; border-bottom-right-radius: 5px !important; box-shadow: 0 4px 12px rgba(120,53,15,0.3); }
+    body.bstyle-goldfoil .bubble.me .meta { color: #fde68a !important; }
     body.bstyle-goldfoil .bubble.them { background: repeating-linear-gradient(125deg, #2b210e 0px, #3b2d12 12px, #241b0a 24px) !important; color: #fef08a !important; border: 1.5px solid rgba(250,204,21,0.55); border-bottom-left-radius: 5px !important; }
     body.bstyle-goldfoil .bubble.them .meta { color: #facc15 !important; }
     body.bstyle-goldneon .bubble { position: relative; border-radius: 20px !important; border: 1.5px solid #facc15 !important; }
@@ -263,7 +268,7 @@
     body.app-gold-vip .nav-item.active { color: #fde047 !important; }
     body.app-gold-vip .set-group { background: #17120a !important; border: 1px solid rgba(250,204,21,0.24) !important; }
     body.app-gold-vip .set-sec-title { color: #fbbf24 !important; }
-    body.app-gold-vip #msgsBox { background: radial-gradient(circle at 20% 20%, rgba(250,204,21,0.14), transparent 50%), linear-gradient(160deg, #0b0905, #1f1607 55%, #0e0a04) !important; }
+    body.app-gold-vip #msgsBox { background: radial-gradient(circle at 20% 20%, rgba(250,204,21,0.14), transparent 50%), linear-gradient(160deg, #0b0905, #1f1607 55%, #0e0a04); }
     body.app-gold-vip .composer { background: #1a1306 !important; border: 1px solid rgba(250,204,21,0.35) !important; }
     @keyframes vcAuroraShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
     @keyframes vcPrismGlow { 0%, 100% { filter: drop-shadow(0 0 4px rgba(56,189,248,0.65)); } 50% { filter: drop-shadow(0 0 9px rgba(244,114,182,0.85)); } }
@@ -276,7 +281,7 @@
     body.app-carbon-vip .set-group { background: rgba(15,23,42,0.92) !important; border: 1px solid rgba(34,211,238,0.28) !important; }
     body.app-carbon-vip .nav-bar, body.app-carbon-vip .tg-bottom-bar { background: #090d12 !important; border-top: 1px solid rgba(34,211,238,0.28) !important; }
     body.app-carbon-vip .nav-item.active { color: #22d3ee !important; }
-    body.app-carbon-vip #msgsBox { background: repeating-linear-gradient(135deg, #070a0e 0px, #070a0e 8px, #0d141c 8px, #0d141c 16px) !important; }
+    body.app-carbon-vip #msgsBox { background: repeating-linear-gradient(135deg, #070a0e 0px, #070a0e 8px, #0d141c 8px, #0d141c 16px); }
     body.app-carbon-vip .bubble.me { background: linear-gradient(135deg, #0891b2, #0e7490) !important; border: 1px solid rgba(34,211,238,0.65) !important; color: #ecfeff !important; box-shadow: 0 0 12px rgba(34,211,238,0.28) !important; }
     body.app-carbon-vip .bubble.them { background: #111827 !important; border: 1px solid rgba(148,163,184,0.35) !important; color: #e2e8f0 !important; }
 
@@ -287,7 +292,7 @@
     body.app-aurora-vip .set-group { background: rgba(15,23,42,0.58) !important; backdrop-filter: blur(10px); border: 1px solid rgba(167,139,250,0.28) !important; }
     body.app-aurora-vip .nav-bar, body.app-aurora-vip .tg-bottom-bar { background: rgba(9,13,36,0.82) !important; backdrop-filter: blur(14px); border-top: 1px solid rgba(167,139,250,0.3) !important; }
     body.app-aurora-vip .nav-item.active { color: #38bdf8 !important; }
-    body.app-aurora-vip #msgsBox { background: linear-gradient(-45deg, #070b1e, #1a103d, #0c2d3a, #2e094e) !important; background-size: 300% 300% !important; animation: vcAuroraShift 12s ease infinite !important; }
+    body.app-aurora-vip #msgsBox { background: linear-gradient(-45deg, #070b1e, #1a103d, #0c2d3a, #2e094e); background-size: 300% 300%; animation: vcAuroraShift 12s ease infinite; }
     body.app-aurora-vip .bubble.me { background: linear-gradient(135deg, rgba(56,189,248,0.48), rgba(168,85,247,0.58)) !important; backdrop-filter: blur(8px); border: 1px solid rgba(196,181,253,0.55) !important; color: #fff !important; }
     body.app-aurora-vip .bubble.them { background: rgba(15,23,42,0.66) !important; backdrop-filter: blur(8px); border: 1px solid rgba(56,189,248,0.32) !important; color: #e2e8f0 !important; }
 
@@ -299,7 +304,7 @@
     body.app-diamond-vip .set-group { background: rgba(12,14,22,0.92) !important; border: 1px solid rgba(186,230,253,0.28) !important; }
     body.app-diamond-vip .nav-bar, body.app-diamond-vip .tg-bottom-bar { background: #050508 !important; border-top: 1px solid rgba(186,230,253,0.28) !important; }
     body.app-diamond-vip .nav-item.active { color: #7dd3fc !important; }
-    body.app-diamond-vip #msgsBox { background: radial-gradient(circle at 30% 25%, rgba(125,211,252,0.12), transparent 45%), radial-gradient(circle at 75% 75%, rgba(192,132,252,0.12), transparent 45%), #040407 !important; }
+    body.app-diamond-vip #msgsBox { background: radial-gradient(circle at 30% 25%, rgba(125,211,252,0.12), transparent 45%), radial-gradient(circle at 75% 75%, rgba(192,132,252,0.12), transparent 45%), #040407; }
     body.app-diamond-vip .bubble.me { background: linear-gradient(135deg, rgba(224,242,254,0.28), rgba(56,189,248,0.34), rgba(168,85,247,0.34)) !important; backdrop-filter: blur(12px); border: 1.5px solid rgba(224,242,254,0.75) !important; color: #fff !important; box-shadow: 0 8px 22px rgba(56,189,248,0.28), inset 0 1px 6px rgba(255,255,255,0.5) !important; }
     body.app-diamond-vip .bubble.them { background: linear-gradient(135deg, rgba(255,255,255,0.10), rgba(30,41,59,0.58)) !important; backdrop-filter: blur(12px); border: 1px solid rgba(186,230,253,0.42) !important; color: #f1f5f9 !important; }
     @keyframes vcPtFloat { 0% { transform: translateY(100%) scale(0.7); opacity: 0; } 20% { opacity: 0.9; } 80% { opacity: 0.85; } 100% { transform: translateY(-120px) scale(1.15); opacity: 0; } }
@@ -345,7 +350,7 @@
     body.app-platinum-vip .tg-story-ring { background: linear-gradient(135deg, #ffffff, #cbd5e1, #475569) !important; }
     body.app-platinum-vip .set-group { background: #141a24 !important; border: 1px solid rgba(203,213,225,0.28) !important; }
     body.app-platinum-vip .set-sec-title { color: #e2e8f0 !important; }
-    body.app-platinum-vip #msgsBox { background: radial-gradient(circle at 25% 20%, rgba(226,232,240,0.14), transparent 48%), linear-gradient(160deg, #090c12, #1b2230 55%, #0c1018) !important; }
+    body.app-platinum-vip #msgsBox { background: radial-gradient(circle at 25% 20%, rgba(226,232,240,0.14), transparent 48%), linear-gradient(160deg, #090c12, #1b2230 55%, #0c1018); }
     body.app-platinum-vip .composer { background: #161d29 !important; border: 1px solid rgba(203,213,225,0.38) !important; }
     body.app-platinum-vip .bottom-pill { background: linear-gradient(135deg, #121722, #232d3d) !important; border: 1.5px solid rgba(226,232,240,0.52) !important; box-shadow: 0 10px 28px rgba(0,0,0,0.58) !important; }
     body.app-platinum-vip .nav-item { color: #94a3b8 !important; }
@@ -414,12 +419,14 @@
     .tg-qual-btn.hd { background: #1d9bf0 !important; border-color: #1d9bf0 !important; }
     .tg-send-fab { width: 44px; height: 44px; border-radius: 50%; border: none; background: #1d9bf0; color: #fff; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 12px rgba(29,155,240,.4); }
     .bubble-media { padding: 3px !important; border-radius: 14px !important; overflow: hidden; }
-    .msg-row { display: flex; align-items: flex-end; gap: 8px; width: 100%; padding: 2px 4px; border-radius: 10px; transition: background .12s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .msg-row { display: flex; align-items: flex-end; gap: 8px; width: 100%; box-sizing: border-box; padding: 2px 4px; border-radius: 10px; transition: background .12s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .msg-row img, .msg-row video { -webkit-user-drag: none; user-drag: none; -webkit-touch-callout: none; pointer-events: auto; }
     .msg-row.me-row { justify-content: flex-end; }
     .msg-row.them-row { justify-content: flex-start; }
     .msg-row.selected { background: rgba(34, 197, 94, 0.24); }
-    .msg-sel-chk { display: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.9); background: rgba(0,0,0,0.28); color: #fff; font-size: 12px; font-weight: 900; align-items: center; justify-content: center; flex-shrink: 0; margin-bottom: 6px; margin-right: auto; }
+    .msg-sel-chk { display: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.9); background: rgba(0,0,0,0.28); color: #fff; font-size: 12px; font-weight: 900; align-items: center; justify-content: center; flex-shrink: 0; margin-bottom: 6px; }
+    .msg-row.me-row .msg-sel-chk { margin-right: auto; }
+    .msg-row.them-row .msg-sel-chk { margin-right: 0; }
     #msgsBox.sel-mode .msg-sel-chk { display: flex; }
     .msg-row.selected .msg-sel-chk { background: #22c55e; border-color: #fff; }
     .sel-header-wrap { display: none; align-items: center; justify-content: space-between; background: var(--chat-bg); padding: 10px 10px 6px; gap: 8px; z-index: 25; }
@@ -459,6 +466,10 @@
     .tg-f-ico { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; flex-shrink: 0; }
     .tg-min-call-bar { display: none; position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 9500; background: #16a34a; color: #fff; border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.3); cursor: pointer; align-items: center; gap: 8px; }
     .tg-media-wrap { position: relative; border-radius: 11px; overflow: hidden; background: #000; }
+    .vc-spoiler-blur { contain: paint; transform: translateZ(0); }
+    .vc-spoiler-blur img, .vc-spoiler-blur video { filter: blur(14px) brightness(0.68); transform: scale(1.06); }
+    .vc-spoiler-ov { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 6; background: rgba(15,23,42,0.22); cursor: pointer; }
+    .vc-spoiler-pill { background: rgba(15,23,42,0.82); color: #fff; font-size: 11.5px; font-weight: 800; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.32); backdrop-filter: blur(4px); }
     .tg-media-time { position: absolute; bottom: 6px; right: 6px; background: rgba(0,0,0,.52); color: #fff; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px; backdrop-filter: blur(4px); }
     .tg-up-badge { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,.62); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
     .tg-up-cancel { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 56px; height: 56px; border-radius: 50%; background: rgba(0,0,0,.55); border: none; color: #fff; font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
@@ -482,6 +493,11 @@
     .tg-otp-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 14px 0 10px; }
     .tg-otp-box { width: 100%; height: 48px; text-align: center; font-size: 20px; font-weight: 800; border-radius: 12px; border: 1.5px solid var(--border); background: var(--bg); color: var(--text); padding: 0; }
     .tg-otp-box:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .vc-spam-guide { margin: 10px 0 4px; padding: 11px 13px; border-radius: 13px; background: rgba(245, 158, 11, 0.13); border: 1.5px solid rgba(245, 158, 11, 0.50); text-align: left; }
+    .vc-spam-guide .vc-sg-title { font-size: 12.5px; font-weight: 800; color: #f59e0b; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+    .vc-spam-guide .vc-sg-body { font-size: 11.8px; line-height: 1.52; color: var(--text); opacity: 0.92; }
+    .vc-spam-guide b { color: #f59e0b; font-weight: 800; }
+
     .tg-step-badge { display: inline-block; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px; }
     @keyframes vipRingPulse {
       0%,100% { box-shadow: 0 0 0 2.5px #fde047, 0 0 12px rgba(250,204,21,0.55); }
@@ -539,13 +555,13 @@
   <!-- 1. AUTH -->
   <div id="scrAuth" class="screen active">
     <div class="tg-top">
-      <div class="tg-brand"><div class="tg-logo">✈️</div> VaultChat</div>
+      <div class="tg-brand"><div class="tg-logo">✈️</div> Kavachly</div>
       <select id="authLangPick" style="width:auto;padding:5px 10px;font-size:12px;border-radius:999px;" onchange="selectLanguage(this.value)"></select>
     </div>
     <div class="pad-body">
       <div class="tg-auth-hero">
         <div class="tg-auth-ico">✈️</div>
-        <div style="font-size:21px;font-weight:800;letter-spacing:-0.3px;">VaultChat Pro</div>
+        <div style="font-size:21px;font-weight:800;letter-spacing:-0.3px;">Kavachly</div>
         <div style="font-size:12.5px;color:var(--muted);margin-top:3px;">Fast, private &amp; AES-256 encrypted messaging</div>
       </div>
       <div class="card">
@@ -568,6 +584,10 @@
             </div>
             <label>Gmail ID (OTP Verification &amp; Backup)</label>
             <input id="authEmail" type="email" placeholder="yourname@gmail.com" />
+            <label style="display:flex;align-items:flex-start;gap:8px;margin:8px 0 10px;font-size:11.5px;color:var(--muted);line-height:1.45;cursor:pointer;font-weight:500;">
+              <input id="suTermsChk" type="checkbox" style="width:16px;height:16px;margin:2px 0 0;flex-shrink:0;accent-color:var(--accent);" />
+              <span>I agree to Kavachly&apos;s <a href="https://shab98446-tech.github.io/Vaultchat-v2/privacy.html" target="_blank" style="color:var(--accent);font-weight:700;">Terms &amp; Privacy Policy</a>. Illegal, abusive, minor, or non-consensual content is strictly prohibited.</span>
+            </label>
             <button id="btnSuSendOtp" class="btn btn-blue" onclick="startSignupOtp()">Continue &amp; Send OTP →</button>
           </div>
 
@@ -577,6 +597,15 @@
             <p id="suOtpHint" style="font-size:12.5px;color:var(--muted);margin:0 0 8px;line-height:1.5;">
               Humne 6-digit OTP aapke Gmail par bheja hai.
             </p>
+            <div class="vc-spam-guide">
+              <div class="vc-sg-title">⚠️ OTP Inbox mein nahi mila?</div>
+              <div class="vc-sg-body">
+                1. Gmail app kholo → upar left <b>☰ (3 lines)</b> dabao.<br/>
+                2. Neeche <b>Spam</b> folder mein OTP mail check karo.<br/>
+                3. Mail khol kar <b>&quot;Report not spam&quot;</b> tap karo — agli baar seedha Inbox mein aayega.
+              </div>
+            </div>
+
             <div class="tg-otp-grid">
               <input class="tg-otp-box" id="suOtp0" maxlength="1" inputmode="numeric" oninput="otpInputStep('suOtp',0,event)" onkeydown="otpKeyStep('suOtp',0,event)" />
               <input class="tg-otp-box" id="suOtp1" maxlength="1" inputmode="numeric" oninput="otpInputStep('suOtp',1,event)" onkeydown="otpKeyStep('suOtp',1,event)" />
@@ -610,7 +639,7 @@
 
         <div id="authLoginBox" style="display:none;">
           <div id="liStep1">
-            <h3 style="margin:0 0 6px;">Welcome Back to VaultChat</h3>
+            <h3 style="margin:0 0 6px;">Welcome Back to Kavachly</h3>
             <p style="font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.5;">
               ☁️ Vault PIN se seedha login karein — ya agar PIN yaad nahi hai to Gmail OTP se login karein.
             </p>
@@ -629,6 +658,15 @@
             <p id="liOtpHint" style="font-size:12.5px;color:var(--muted);margin:0 0 8px;line-height:1.5;">
               Naye phone ya app reinstall ki wajah se ek baar Gmail OTP verify karna zaroori hai.
             </p>
+            <div class="vc-spam-guide">
+              <div class="vc-sg-title">⚠️ OTP Inbox mein nahi mila?</div>
+              <div class="vc-sg-body">
+                1. Gmail app kholo → upar left <b>☰ (3 lines)</b> dabao.<br/>
+                2. Neeche <b>Spam</b> folder mein OTP mail check karo.<br/>
+                3. Mail khol kar <b>&quot;Report not spam&quot;</b> tap karo — agli baar seedha Inbox mein aayega.
+              </div>
+            </div>
+
             <div class="tg-otp-grid">
               <input class="tg-otp-box" id="liOtp0" maxlength="1" inputmode="numeric" oninput="otpInputStep('liOtp',0,event)" onkeydown="otpKeyStep('liOtp',0,event)" />
               <input class="tg-otp-box" id="liOtp1" maxlength="1" inputmode="numeric" oninput="otpInputStep('liOtp',1,event)" onkeydown="otpKeyStep('liOtp',1,event)" />
@@ -679,7 +717,7 @@
     </div>
     <div class="pad-body" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
       <div class="tg-logo" style="width:64px;height:64px;font-size:30px;">🔐</div>
-      <h2 style="margin:12px 0 4px;" data-i18n="vault_locked">VaultChat Locked</h2>
+      <h2 style="margin:12px 0 4px;" data-i18n="vault_locked">Kavachly Locked</h2>
       <p style="font-size:12px;color:var(--muted);margin:0;" data-i18n="enter_pin_sub">Enter your Vault PIN (5 wrong tries = Auto Wipe)</p>
       <div class="pin-dots" id="pinDots"></div>
       <input id="unlockPinInput" type="password" inputmode="numeric" maxlength="6" data-i18n-ph="ph_pin" placeholder="Enter PIN" style="max-width:220px;text-align:center;font-size:20px;letter-spacing:6px;" oninput="checkPinAuto()" />
@@ -746,11 +784,12 @@
           <div class="menu-item" onclick="toggleSelectedChatsPin()">📌 <span id="chatSelPinLbl">Pin</span></div>
           <div class="menu-item" onclick="openAddSelectedChatsToFolder()">📁 Add to folder</div>
           <div class="menu-item" onclick="markSelectedChatsRead()">💬 Mark as read</div>
+          <div class="menu-item" onclick="toggleSelectedChatsHide()">🕵️ Hide in Secret Vault</div>
           <div class="menu-item" onclick="clearSelectedChatsCache()">🧹 Delete from cache</div>
         </div>
       </div>
       <div id="chatsNormalHeader" class="tg-top">
-        <div class="tg-brand"><div class="tg-logo">✈️</div> VaultChat</div>
+        <div class="tg-brand"><div class="tg-logo">✈️</div> Kavachly</div>
         <div style="display:flex;align-items:center;gap:4px;">
           <span id="myIdBadge" class="chip" style="font-size:11px;">VC-0000</span>
           <button class="icon-btn" onclick="toggleOverflowMenu()">⋮</button>
@@ -861,14 +900,14 @@
         </div>
 
         <div class="set-group" style="border:1.5px solid rgba(245,158,11,0.45);">
-          <div class="set-sec-title" style="color:#d97706;">👑 VaultChat Premium &amp; VIP</div>
+          <div class="set-sec-title" style="color:#d97706;">👑 Kavachly Premium &amp; VIP</div>
           <div class="set-row" onclick="openSubPage('vip_power')">
             <div class="set-left"><div class="set-ico" style="background:linear-gradient(135deg,#fde047,#d97706);color:#1c1204;">👑</div><div><div class="set-title">VIP Power Controls</div><div class="set-sub">Ghost Mode, Anti-Screenshot, 4K Media, Avatar Ring</div></div></div><span>›</span>
           </div>
           <div class="set-row" onclick="openSubPage('vip_skins')">
             <div class="set-left"><div class="set-ico" style="background:linear-gradient(135deg,#e2e8f0,#475569);color:#0f172a;">💎</div><div><div class="set-title">VIP Skins, Icons &amp; Studios</div><div class="set-sub">24K Gold, Platinum, App Icon, Particles, Fonts, Sounds</div></div></div><span>›</span>
           </div>
-          <div class="set-row" onclick="openSubPage('secret_vault')"><div class="set-left"><div class="set-ico" style="background:linear-gradient(135deg,#0ea5e9,#1e3a8a);">🕵️</div><div><div class="set-title">Secret Hidden Chat Vault (Platinum)</div><div class="set-sub">Hide chats completely • Open via #7860 search code</div></div></div><span>›</span></div>
+          <div class="set-row" onclick="openSubPage('secret_vault')"><div class="set-left"><div class="set-ico" style="background:linear-gradient(135deg,#0ea5e9,#1e3a8a);">🕵️</div><div><div class="set-title">Secret Hidden Chat Vault (Platinum)</div><div class="set-sub">Hide chats completely • Protected by your secret code</div></div></div><span>›</span></div>
           <div class="set-row" onclick="openSubPage('vip_plans')"><div class="set-left"><div class="set-ico" style="background:linear-gradient(135deg,#10b981,#059669);">💳</div><div><div class="set-title">Buy Premium Plans (₹199 – ₹2,999)</div><div class="set-sub">Gold 30d • Gold 90d • Platinum 90d • Lifetime VIP</div></div></div><span>›</span></div>
           <div class="set-row" onclick="openSubPage('vip_redeem')">
             <div class="set-left"><div class="set-ico" style="background:linear-gradient(135deg,#a855f7,#ec4899);">🎟️</div><div><div class="set-title">VIP Redeem Code &amp; Key</div><div class="set-sub">Enter VIP Redeem Code to unlock Pro Pass</div></div></div><span>›</span>
@@ -901,7 +940,7 @@
             <div style="color:#ef4444;font-weight:800;font-size:15px;">🚪 Log Out</div>
           </div>
         </div>
-        <div style="text-align:center;font-size:12px;color:var(--muted);padding-bottom:10px;">VaultChat Pro v2.2 • AES-256</div>
+        <div style="text-align:center;font-size:12px;color:var(--muted);padding-bottom:10px;">Kavachly v2.2 • AES-256</div>
       </div>
     </div>
 
@@ -1015,7 +1054,7 @@
         <div class="avatar" id="roomAvatar" style="width:36px;height:36px;font-size:14px;">A</div>
         <div style="min-width:0;flex:1;">
           <div id="roomTitle" style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Contact</div>
-          <div id="roomStatusLine" style="font-size:11px;color:var(--muted);">online • 🔒 AES-256</div>
+          <div id="roomStatusLine" style="font-size:11px;color:var(--muted);">🔒 AES-256</div>
         </div>
       </div>
       <div class="room-pill-actions">
@@ -1023,7 +1062,7 @@
         <button class="icon-btn" style="width:34px;height:34px;font-size:16px;" onclick="startVideoCall()">📹</button>
         <button class="icon-btn" style="width:34px;height:34px;font-size:18px;" onclick="toggleRoomMenu()">⋮</button>
       </div>
-      <div id="roomMenu" class="menu-pop" style="top:58px;right:10px;">
+      <div id="roomMenu" class="menu-pop">
         <div class="menu-item" onclick="toggleMuteChat()">🔊 <span id="muteLabel">Mute</span></div>
         <div class="menu-item" onclick="startVideoCall()">📹 <span data-i18n="video_call">Video Call</span></div>
         <div class="menu-item" onclick="toggleInChatSearch()">🔍 <span data-i18n="search">Search</span></div>
@@ -1035,6 +1074,8 @@
         <div class="menu-item" onclick="closeRoomMenu();openSubPage('vip_power')">🎭 Voice FX: <span id="roomVoiceFxLbl">Normal</span></div>
         <div class="menu-item" onclick="closeRoomMenu();shareReferralInvite()">🔗 <span>Share Invite Link</span></div>
         <div class="menu-sep"></div>
+        <div class="menu-item" onclick="closeRoomMenu();toggleBlockActivePeer()">🚫 <span id="roomBlockLbl">Block User</span></div>
+        <div class="menu-item" style="color:#f59e0b;" onclick="closeRoomMenu();openReportPeerModal()">⚠️ <span>Report User</span></div>
         <div class="menu-item" onclick="clearLocalRoomCache()">🧹 <span data-i18n="clear_hist">Clear History</span></div>
         <div class="menu-item" style="color:#ef4444;" onclick="deleteActiveChat()">🗑️ <span data-i18n="del_chat">Delete Chat</span></div>
       </div>
@@ -1059,7 +1100,7 @@
     </div>
 
     <div id="roomAutoDelBanner" style="text-align:center;font-size:11.5px;font-weight:700;color:var(--accent);background:rgba(42,171,238,0.10);padding:5px 10px;border-bottom:1px solid var(--border);">⏳ Auto-Delete ON: Messages disappear in 4 hours</div>
-    <div id="msgsBox" class="msgs"></div>
+    <div id="msgsBox" class="msgs" onscroll="var _m=document.getElementById('roomMenu');if(_m&&_m.classList.contains('open'))_m.classList.remove('open');"></div>
 
     <div id="replyBar" style="display:none;background:var(--panel);padding:6px 12px;border-top:1px solid var(--border);border-left:4px solid var(--accent);font-size:12px;justify-content:space-between;align-items:center;">
       <div><b style="color:var(--accent);" data-i18n="replying">Replying:</b> <span id="replyPreview" style="color:var(--muted);"></span></div>
@@ -1166,10 +1207,30 @@
     <div class="dialog-card" style="max-width:340px;">
       <h3 id="chatLockTitle" style="margin:0 0 6px;font-size:17px;">🔐 Enter Chat PIN</h3>
       <div id="chatLockSub" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Enter 4-digit PIN to continue</div>
-      <input id="chatLockPinInp" type="password" inputmode="numeric" maxlength="6" placeholder="••••" style="text-align:center;font-size:22px;letter-spacing:6px;margin-bottom:10px;" onkeydown="if(event.key==='Enter') submitChatLockPin()" />
+      <input id="chatLockPinInp" type="password" inputmode="text" maxlength="16" placeholder="••••" style="text-align:center;font-size:22px;letter-spacing:6px;margin-bottom:10px;" onkeydown="if(event.key==='Enter') submitChatLockPin()" />
       <div style="display:flex;gap:8px;">
         <button class="btn btn-soft" style="margin:0;" onclick="closeModal('chatLockModal')">Cancel</button>
-        <button class="btn btn-blue" style="margin:0;" onclick="submitChatLockPin()">Unlock</button>
+        <button id="chatLockOkBtn" class="btn btn-blue" style="margin:0;" onclick="submitChatLockPin()">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPORT USER MODAL -->
+  <div id="reportPeerModal" class="modal-bg center" onclick="if(event.target===this) closeModal('reportPeerModal')">
+    <div class="dialog-card" style="max-width:360px;">
+      <h3 style="margin:0 0 6px;font-size:17px;">⚠️ Report User</h3>
+      <div id="reportPeerSub" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Select a reason to report this account.</div>
+      <select id="reportReasonSel" style="width:100%;margin-bottom:10px;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--pill);color:var(--text);">
+        <option value="Harassment or abuse">Harassment or abuse</option>
+        <option value="Illegal or non-consensual content">Illegal or non-consensual content</option>
+        <option value="Fraud or scam">Fraud or scam</option>
+        <option value="Spam">Spam</option>
+        <option value="Other">Other</option>
+      </select>
+      <textarea id="reportNoteInp" rows="2" placeholder="Optional details..." style="width:100%;margin-bottom:10px;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--pill);color:var(--text);resize:none;"></textarea>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-soft" style="margin:0;" onclick="closeModal('reportPeerModal')">Cancel</button>
+        <button class="btn btn-blue" style="margin:0;background:#ef4444;" onclick="submitReportPeer()">Submit Report</button>
       </div>
     </div>
   </div>
@@ -1307,7 +1368,7 @@
   <div id="incomingCallModal" class="modal-bg" style="background:radial-gradient(circle at 20% 15%, rgba(56,189,248,0.24), transparent 45%), radial-gradient(circle at 80% 80%, rgba(168,85,247,0.25), transparent 50%), rgba(5,8,22,0.92);backdrop-filter:blur(14px);z-index:9998;flex-direction:column;justify-content:center;align-items:center;padding:22px;color:#fff;text-align:center;">
     <div style="width:100%;max-width:340px;background:linear-gradient(170deg,rgba(15,23,42,0.92),rgba(11,19,43,0.96));border:1.5px solid rgba(56,189,248,0.28);border-radius:30px;padding:28px 22px 24px;box-shadow:0 24px 64px rgba(0,0,0,0.65);display:flex;flex-direction:column;align-items:center;gap:20px;">
       <div>
-        <div style="font-size:10.5px;font-weight:800;letter-spacing:1.2px;color:#38bdf8;margin-bottom:8px;">🔒 VAULTCHAT PRO • ENCRYPTED CALL</div>
+        <div style="font-size:10.5px;font-weight:800;letter-spacing:1.2px;color:#38bdf8;margin-bottom:8px;">🔒 KAVACHLY • ENCRYPTED CALL</div>
         <div style="font-size:12.5px;font-weight:700;background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.18);padding:5px 14px;border-radius:999px;display:inline-block;" id="incCallType">📞 Incoming Voice Call</div>
       </div>
 
@@ -1359,7 +1420,7 @@
       <div style="text-align:center;padding:8px 0 18px;">
         <div id="ppAvatar" style="width:86px;height:86px;border-radius:50%;margin:0 auto 12px;background:linear-gradient(135deg,#818cf8,#6366f1);color:#fff;font-size:34px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 28px rgba(99,102,241,0.32);">N</div>
         <div id="ppName" style="font-size:22px;font-weight:900;">Contact</div>
-        <div id="ppStatus" style="font-size:13px;color:var(--muted);margin-top:2px;">online • 🔒 AES-256</div>
+        <div id="ppStatus" style="font-size:13px;color:var(--muted);margin-top:2px;">🔒 AES-256</div>
       </div>
 
       <!-- 4 Telegram Action Pills -->
@@ -1409,8 +1470,8 @@
   <!-- PHONE NUMBER ACTION POPUP (LIKE TELEGRAM 98261.png) -->
   <div id="ppPhoneModal" class="modal-bg center" style="z-index:9997;" onclick="if(event.target===this) closeModal('ppPhoneModal')">
     <div class="modal-card" style="max-width:300px;padding:10px 6px;">
-      <div class="set-row" onclick="closeModal('ppPhoneModal');showScr('scrRoom');startVoiceCall()"><div class="set-title">📞 VaultChat Call</div></div>
-      <div class="set-row" onclick="closeModal('ppPhoneModal');showScr('scrRoom');startVideoCall()"><div class="set-title">📹 VaultChat Video Call</div></div>
+      <div class="set-row" onclick="closeModal('ppPhoneModal');showScr('scrRoom');startVoiceCall()"><div class="set-title">📞 Kavachly Call</div></div>
+      <div class="set-row" onclick="closeModal('ppPhoneModal');showScr('scrRoom');startVideoCall()"><div class="set-title">📹 Kavachly Video Call</div></div>
       <div class="set-row" onclick="callPeerNativePhone()"><div class="set-title">📱 Phone Call</div></div>
       <div class="set-row" onclick="copyPeerPhone()"><div class="set-title">📋 Copy Number</div></div>
     </div>
@@ -1458,7 +1519,7 @@
     <div class="tg-top" style="border-bottom:1px solid var(--border);gap:10px;">
       <button class="icon-btn" onclick="closeInAppBrowser()">✕</button>
       <div style="flex:1;min-width:0;">
-        <div id="brTitle" style="font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">VaultChat Privacy Policy</div>
+        <div id="brTitle" style="font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Kavachly Privacy Policy</div>
         <div style="font-size:11px;color:var(--muted);">🛡️ vaultchat.app</div>
       </div>
       <button class="icon-btn" onclick="shareBrowserPage()" title="Share">↗️</button>
@@ -1523,7 +1584,7 @@
         </svg>
       </div>
       <div class="tg-perm-body">
-        VaultChat Pro needs storage access so you can send and save photos, videos, music and other documents. Tap Settings &gt; Permissions, and turn Files and media on.
+        Kavachly needs storage access so you can send and save photos, videos, music and other documents. Tap Settings &gt; Permissions, and turn Files and media on.
       </div>
       <div class="tg-perm-acts">
         <button class="tg-perm-btn" onclick="closeModal('storagePermModal')">Not now</button>
@@ -1575,7 +1636,7 @@
   <div id="inAppPopBanner" class="pop-banner" onclick="dismissInAppPop(true)">
     <div class="avatar" id="popAvatar" style="width:40px;height:40px;font-size:16px;">V</div>
     <div style="flex:1;min-width:0;">
-      <div id="popTitle" style="font-weight:700;font-size:14px;">VaultChat</div>
+      <div id="popTitle" style="font-weight:700;font-size:14px;">Kavachly</div>
       <div id="popBody" style="font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">New encrypted message</div>
     </div>
     <span style="font-size:11px;color:var(--accent);font-weight:700;">✕</span>
@@ -1697,20 +1758,20 @@
     <div class="modal-card" style="max-width:350px;padding:18px;">
       <div style="font-size:17px;font-weight:800;margin-bottom:6px;">🕵️ App Icon &amp; Name Disguise</div>
       <div style="font-size:12.5px;color:var(--muted);line-height:1.45;margin-bottom:12px;">
-        Hide VaultChat Pro as a Calculator or Quick Notes app on your home screen.
+        Hide Kavachly as a Calculator or Quick Notes app on your home screen.
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
         <button class="btn btn-soft" style="margin:0;text-align:left;display:flex;justify-content:space-between;align-items:center;" onclick="applyAppDisguise('default')">
-          <span>🔐 VaultChat Pro (Default)</span><span id="disgChk_default" style="color:var(--accent);font-weight:800;"></span>
+          <span>🔐 Kavachly (Default)</span><span id="disgChk_default" style="color:var(--accent);font-weight:800;"></span>
         </button>
         <button class="btn btn-soft" style="margin:0;text-align:left;display:flex;justify-content:space-between;align-items:center;" onclick="applyAppDisguise('calc')">
           <span>🧮 Calculator</span><span id="disgChk_calc" style="color:var(--accent);font-weight:800;"></span>
         </button>
         <button class="btn btn-soft" style="margin:0;text-align:left;display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(245,158,11,0.45);" onclick="applyAppDisguise('gold')">
-          <span>👑 <b>VaultChat Gold</b> (24K Gold Icon)</span><span id="disgChk_gold"></span>
+          <span>👑 <b>Kavachly Gold</b> (24K Gold Icon)</span><span id="disgChk_gold"></span>
         </button>
         <button class="btn btn-soft" style="margin:0;text-align:left;display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(203,213,225,0.45);" onclick="applyAppDisguise('platinum')">
-          <span>💿 <b>VaultChat Platinum</b> (Silver Icon)</span><span id="disgChk_platinum"></span>
+          <span>💿 <b>Kavachly Platinum</b> (Silver Icon)</span><span id="disgChk_platinum"></span>
         </button>
                 <button class="btn btn-soft" style="margin:0;text-align:left;display:flex;justify-content:space-between;align-items:center;" onclick="applyAppDisguise('notes')">
           <span>📝 Quick Notes</span><span id="disgChk_notes" style="color:var(--accent);font-weight:800;"></span>
@@ -1804,7 +1865,7 @@
     <div class="dialog-card">
       <h3 style="margin:0 0 10px;">New color theme</h3>
       <p style="font-size:13.5px;color:var(--text);margin:0 0 10px;line-height:1.45;">You can create your own theme by changing colors within the app.</p>
-      <p style="font-size:13.5px;color:var(--text);margin:0 0 14px;line-height:1.45;">You can always switch back to the default VaultChat theme here.</p>
+      <p style="font-size:13.5px;color:var(--text);margin:0 0 14px;line-height:1.45;">You can always switch back to the default Kavachly theme here.</p>
       <div style="display:flex;justify-content:flex-end;gap:14px;">
         <button class="chip" onclick="closeModal('newThemeModal')" data-i18n="cancel">Cancel</button>
         <button class="chip" style="color:var(--accent);font-weight:700;" onclick="closeModal('newThemeModal');openSubPage('create_theme', true);">Create Theme</button>
@@ -1883,7 +1944,7 @@
       const col = strokeCol || "rgba(255,255,255,0.22)";
       const o = op || "1";
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${tileSize}" height="${tileSize}" viewBox="0 0 ${tileSize} ${tileSize}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="${o}">${svgBody}</svg>`;
-      return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+      return `url(data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))})`;
     }
     const DOODLE_PATTERNS = {
       none: "",
@@ -1924,13 +1985,13 @@
       { id: "wm_pearl", cat: "mesh", name: "Silver Pearl", bubbleCss: "linear-gradient(145deg,#cbd5e1,#64748b)", css: `radial-gradient(at 22% 72%, #f1f5f9 0px, transparent 52%), radial-gradient(at 82% 25%, #94a3b8 0px, transparent 52%), radial-gradient(at 78% 82%, #475569 0px, transparent 55%), linear-gradient(145deg, #cbd5e1 0%, #64748b 100%)` },
 
       // === 3. COSMIC & SCENIC (Pure offline layered SVG + CSS art scenes) ===
-      { id: "ws_nebula", cat: "scenic", name: "Cosmic Nebula", bubbleCss: "linear-gradient(145deg,#0284c7,#7c3aed)", css: `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><radialGradient id="n1" cx="40%" cy="45%" r="50%"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.9"/><stop offset="55%" stop-color="#7c3aed" stop-opacity="0.45"/><stop offset="100%" stop-color="#020617" stop-opacity="0"/></radialGradient><radialGradient id="n2" cx="65%" cy="35%" r="35%"><stop offset="0%" stop-color="#f97316" stop-opacity="0.85"/><stop offset="100%" stop-color="#020617" stop-opacity="0"/></radialGradient></defs><rect width="300" height="400" fill="#030712"/><circle cx="120" cy="180" r="160" fill="url(#n1)"/><circle cx="195" cy="140" r="110" fill="url(#n2)"/><circle cx="50" cy="60" r="1.5" fill="#fff"/><circle cx="240" cy="90" r="1.8" fill="#fff"/><circle cx="90" cy="310" r="1.4" fill="#fff"/><circle cx="220" cy="340" r="1.6" fill="#bae6fd"/><circle cx="160" cy="50" r="1.2" fill="#fde047"/></svg>')}") center/cover no-repeat` },
-      { id: "ws_forest", cat: "scenic", name: "Misty Pines", bubbleCss: "linear-gradient(145deg,#14532d,#052e16)", css: `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#064e3b"/><stop offset="100%" stop-color="#021812"/></linearGradient></defs><rect width="300" height="400" fill="url(#fg)"/><polygon points="50,360 85,180 120,360" fill="#065f46" opacity="0.65"/><polygon points="120,380 165,150 210,380" fill="#047857" opacity="0.75"/><polygon points="190,370 235,195 280,370" fill="#065f46" opacity="0.65"/><polygon points="10,400 55,225 100,400" fill="#022c22"/><polygon points="85,400 140,210 195,400" fill="#022c22"/><polygon points="175,400 230,220 285,400" fill="#022c22"/></svg>')}") center/cover no-repeat` },
-      { id: "ws_dunes", cat: "scenic", name: "Golden Dunes", bubbleCss: "linear-gradient(145deg,#f59e0b,#b45309)", css: `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93c5fd"/><stop offset="55%" stop-color="#fde68a"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><rect width="300" height="400" fill="url(#sky)"/><path d="M0 240 Q120 150 300 260 L300 400 L0 400 Z" fill="#ea580c"/><path d="M0 280 Q180 210 300 300 L300 400 L0 400 Z" fill="#c2410c" opacity="0.85"/></svg>')}") center/cover no-repeat` },
-      { id: "ws_peak", cat: "scenic", name: "Snowy Peak", bubbleCss: "linear-gradient(145deg,#38bdf8,#1e3a8a)", css: `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><linearGradient id="ms" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0284c7"/><stop offset="65%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#e0f2fe"/></linearGradient></defs><rect width="300" height="400" fill="url(#ms)"/><polygon points="150,150 280,400 20,400" fill="#475569"/><polygon points="150,150 200,250 165,240 150,265 130,235 100,250" fill="#f8fafc"/><polygon points="75,240 175,400 -20,400" fill="#334155" opacity="0.85"/></svg>')}") center/cover no-repeat` },
-      { id: "ws_neon", cat: "scenic", name: "Neon Arrow", bubbleCss: "linear-gradient(145deg,#06b6d4,#0f172a)", css: `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><radialGradient id="ng" cx="60%" cy="35%" r="45%"><stop offset="0%" stop-color="#22d3ee" stop-opacity="0.45"/><stop offset="100%" stop-color="#020617" stop-opacity="0"/></radialGradient></defs><rect width="300" height="400" fill="#040b14"/><rect width="300" height="400" fill="url(#ng)"/><path d="M160 65 L205 65 L205 145 L228 145 L182 198 L136 145 L160 145 Z" fill="none" stroke="#67e8f9" stroke-width="6" stroke-linejoin="round"/></svg>')}") center/cover no-repeat` },
-      { id: "ws_lagoon", cat: "scenic", name: "Turquoise Lagoon", bubbleCss: "linear-gradient(145deg,#2dd4bf,#0284c7)", css: `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5eead4"/><stop offset="50%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#0369a1"/></linearGradient></defs><rect width="300" height="400" fill="url(#lg)"/><path d="M0 90 Q150 60 300 110 M0 170 Q150 200 300 160 M0 260 Q150 230 300 280 M0 340 Q150 370 300 330" stroke="rgba(255,255,255,0.28)" stroke-width="3" fill="none"/></svg>')}") center/cover no-repeat` },
-      { id: "ws_sakura", cat: "scenic", name: "Sakura Night", bubbleCss: "linear-gradient(145deg,#f472b6,#4c0519)", css: `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2e1065"/><stop offset="100%" stop-color="#831843"/></linearGradient></defs><rect width="300" height="400" fill="url(#sk)"/><circle cx="230" cy="85" r="34" fill="#fdf2f8" opacity="0.88"/><circle cx="70" cy="110" r="7" fill="#fbcfe8" opacity="0.8"/><circle cx="130" cy="160" r="5" fill="#f9a8d4" opacity="0.75"/><circle cx="210" cy="240" r="6" fill="#fbcfe8" opacity="0.75"/><circle cx="95" cy="300" r="8" fill="#f472b6" opacity="0.6"/></svg>')}") center/cover no-repeat` },
+      { id: "ws_nebula", cat: "scenic", name: "Cosmic Nebula", bubbleCss: "linear-gradient(145deg,#0284c7,#7c3aed)", css: `url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48cmFkaWFsR3JhZGllbnQgaWQ9Im4xIiBjeD0iNDAlIiBjeT0iNDUlIiByPSI1MCUiPjxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMzOGJkZjgiIHN0b3Atb3BhY2l0eT0iMC45Ii8+PHN0b3Agb2Zmc2V0PSI1NSUiIHN0b3AtY29sb3I9IiM3YzNhZWQiIHN0b3Atb3BhY2l0eT0iMC40NSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzAyMDYxNyIgc3RvcC1vcGFjaXR5PSIwIi8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9Im4yIiBjeD0iNjUlIiBjeT0iMzUlIiByPSIzNSUiPjxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmOTczMTYiIHN0b3Atb3BhY2l0eT0iMC44NSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzAyMDYxNyIgc3RvcC1vcGFjaXR5PSIwIi8+PC9yYWRpYWxHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSI0MDAiIGZpbGw9IiMwMzA3MTIiLz48Y2lyY2xlIGN4PSIxMjAiIGN5PSIxODAiIHI9IjE2MCIgZmlsbD0idXJsKCNuMSkiLz48Y2lyY2xlIGN4PSIxOTUiIGN5PSIxNDAiIHI9IjExMCIgZmlsbD0idXJsKCNuMikiLz48Y2lyY2xlIGN4PSI1MCIgY3k9IjYwIiByPSIxLjUiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSIyNDAiIGN5PSI5MCIgcj0iMS44IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iOTAiIGN5PSIzMTAiIHI9IjEuNCIgZmlsbD0iI2ZmZiIvPjxjaXJjbGUgY3g9IjIyMCIgY3k9IjM0MCIgcj0iMS42IiBmaWxsPSIjYmFlNmZkIi8+PGNpcmNsZSBjeD0iMTYwIiBjeT0iNTAiIHI9IjEuMiIgZmlsbD0iI2ZkZTA0NyIvPjwvc3ZnPg==) center/cover no-repeat` },
+      { id: "ws_forest", cat: "scenic", name: "Misty Pines", bubbleCss: "linear-gradient(145deg,#14532d,#052e16)", css: `url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImZnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzA2NGUzYiIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzAyMTgxMiIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iNDAwIiBmaWxsPSJ1cmwoI2ZnKSIvPjxwb2x5Z29uIHBvaW50cz0iNTAsMzYwIDg1LDE4MCAxMjAsMzYwIiBmaWxsPSIjMDY1ZjQ2IiBvcGFjaXR5PSIwLjY1Ii8+PHBvbHlnb24gcG9pbnRzPSIxMjAsMzgwIDE2NSwxNTAgMjEwLDM4MCIgZmlsbD0iIzA0Nzg1NyIgb3BhY2l0eT0iMC43NSIvPjxwb2x5Z29uIHBvaW50cz0iMTkwLDM3MCAyMzUsMTk1IDI4MCwzNzAiIGZpbGw9IiMwNjVmNDYiIG9wYWNpdHk9IjAuNjUiLz48cG9seWdvbiBwb2ludHM9IjEwLDQwMCA1NSwyMjUgMTAwLDQwMCIgZmlsbD0iIzAyMmMyMiIvPjxwb2x5Z29uIHBvaW50cz0iODUsNDAwIDE0MCwyMTAgMTk1LDQwMCIgZmlsbD0iIzAyMmMyMiIvPjxwb2x5Z29uIHBvaW50cz0iMTc1LDQwMCAyMzAsMjIwIDI4NSw0MDAiIGZpbGw9IiMwMjJjMjIiLz48L3N2Zz4=) center/cover no-repeat` },
+      { id: "ws_dunes", cat: "scenic", name: "Golden Dunes", bubbleCss: "linear-gradient(145deg,#f59e0b,#b45309)", css: `url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InNreSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiM5M2M1ZmQiLz48c3RvcCBvZmZzZXQ9IjU1JSIgc3RvcC1jb2xvcj0iI2ZkZTY4YSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2Y1OWUwYiIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iNDAwIiBmaWxsPSJ1cmwoI3NreSkiLz48cGF0aCBkPSJNMCAyNDAgUTEyMCAxNTAgMzAwIDI2MCBMMzAwIDQwMCBMMCA0MDAgWiIgZmlsbD0iI2VhNTgwYyIvPjxwYXRoIGQ9Ik0wIDI4MCBRMTgwIDIxMCAzMDAgMzAwIEwzMDAgNDAwIEwwIDQwMCBaIiBmaWxsPSIjYzI0MTBjIiBvcGFjaXR5PSIwLjg1Ii8+PC9zdmc+) center/cover no-repeat` },
+      { id: "ws_peak", cat: "scenic", name: "Snowy Peak", bubbleCss: "linear-gradient(145deg,#38bdf8,#1e3a8a)", css: `url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9Im1zIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzAyODRjNyIvPjxzdG9wIG9mZnNldD0iNjUlIiBzdG9wLWNvbG9yPSIjYmFlNmZkIi8+PHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjZTBmMmZlIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSI0MDAiIGZpbGw9InVybCgjbXMpIi8+PHBvbHlnb24gcG9pbnRzPSIxNTAsMTUwIDI4MCw0MDAgMjAsNDAwIiBmaWxsPSIjNDc1NTY5Ii8+PHBvbHlnb24gcG9pbnRzPSIxNTAsMTUwIDIwMCwyNTAgMTY1LDI0MCAxNTAsMjY1IDEzMCwyMzUgMTAwLDI1MCIgZmlsbD0iI2Y4ZmFmYyIvPjxwb2x5Z29uIHBvaW50cz0iNzUsMjQwIDE3NSw0MDAgLTIwLDQwMCIgZmlsbD0iIzMzNDE1NSIgb3BhY2l0eT0iMC44NSIvPjwvc3ZnPg==) center/cover no-repeat` },
+      { id: "ws_neon", cat: "scenic", name: "Neon Arrow", bubbleCss: "linear-gradient(145deg,#06b6d4,#0f172a)", css: `url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48cmFkaWFsR3JhZGllbnQgaWQ9Im5nIiBjeD0iNjAlIiBjeT0iMzUlIiByPSI0NSUiPjxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMyMmQzZWUiIHN0b3Atb3BhY2l0eT0iMC40NSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzAyMDYxNyIgc3RvcC1vcGFjaXR5PSIwIi8+PC9yYWRpYWxHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSI0MDAiIGZpbGw9IiMwNDBiMTQiLz48cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0idXJsKCNuZykiLz48cGF0aCBkPSJNMTYwIDY1IEwyMDUgNjUgTDIwNSAxNDUgTDIyOCAxNDUgTDE4MiAxOTggTDEzNiAxNDUgTDE2MCAxNDUgWiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNjdlOGY5IiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=) center/cover no-repeat` },
+      { id: "ws_lagoon", cat: "scenic", name: "Turquoise Lagoon", bubbleCss: "linear-gradient(145deg,#2dd4bf,#0284c7)", css: `url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImxnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzVlZWFkNCIvPjxzdG9wIG9mZnNldD0iNTAlIiBzdG9wLWNvbG9yPSIjMDZiNmQ0Ii8+PHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMDM2OWExIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSI0MDAiIGZpbGw9InVybCgjbGcpIi8+PHBhdGggZD0iTTAgOTAgUTE1MCA2MCAzMDAgMTEwIE0wIDE3MCBRMTUwIDIwMCAzMDAgMTYwIE0wIDI2MCBRMTUwIDIzMCAzMDAgMjgwIE0wIDM0MCBRMTUwIDM3MCAzMDAgMzMwIiBzdHJva2U9InJnYmEoMjU1LDI1NSwyNTUsMC4yOCkiIHN0cm9rZS13aWR0aD0iMyIgZmlsbD0ibm9uZSIvPjwvc3ZnPg==) center/cover no-repeat` },
+      { id: "ws_sakura", cat: "scenic", name: "Sakura Night", bubbleCss: "linear-gradient(145deg,#f472b6,#4c0519)", css: `url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InNrIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzJlMTA2NSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzgzMTg0MyIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iNDAwIiBmaWxsPSJ1cmwoI3NrKSIvPjxjaXJjbGUgY3g9IjIzMCIgY3k9Ijg1IiByPSIzNCIgZmlsbD0iI2ZkZjJmOCIgb3BhY2l0eT0iMC44OCIvPjxjaXJjbGUgY3g9IjcwIiBjeT0iMTEwIiByPSI3IiBmaWxsPSIjZmJjZmU4IiBvcGFjaXR5PSIwLjgiLz48Y2lyY2xlIGN4PSIxMzAiIGN5PSIxNjAiIHI9IjUiIGZpbGw9IiNmOWE4ZDQiIG9wYWNpdHk9IjAuNzUiLz48Y2lyY2xlIGN4PSIyMTAiIGN5PSIyNDAiIHI9IjYiIGZpbGw9IiNmYmNmZTgiIG9wYWNpdHk9IjAuNzUiLz48Y2lyY2xlIGN4PSI5NSIgY3k9IjMwMCIgcj0iOCIgZmlsbD0iI2Y0NzJiNiIgb3BhY2l0eT0iMC42Ii8+PC9zdmc+) center/cover no-repeat` },
       { id: "ws_warp", cat: "scenic", name: "Starfield Warp", bubbleCss: "linear-gradient(145deg,#1e293b,#020617)", css: `radial-gradient(circle at 50% 45%, rgba(56,189,248,0.22) 0%, transparent 55%), ${vcSvgBg('<circle cx="22" cy="28" r="1.5"/><circle cx="88" cy="42" r="2"/><circle cx="144" cy="22" r="1.2"/><circle cx="52" cy="110" r="1.8"/><circle cx="122" cy="134" r="1.4"/><circle cx="164" cy="92" r="2"/>', 180, 'rgba(255,255,255,0.65)')}, linear-gradient(160deg, #020617 0%, #0f172a 60%, #1e1b4b 100%)` },
 
       // === 4. VIP LUXURY (24K Gold, Platinum, Diamond, Carbon) ===
@@ -2040,7 +2101,7 @@
       err_name: "Please enter a valid display name (at least 2 letters).",
       err_phone: "Please enter a valid 10-digit mobile number.",
       err_pin: "Please enter a 4 to 6 digit numeric PIN.",
-      vault_locked: "VaultChat Locked",
+      vault_locked: "Kavachly Locked",
       enter_pin_sub: "Enter your Vault PIN (5 wrong tries = Auto Wipe)",
       unlock: "Unlock",
       wrong_pin: "Wrong PIN",
@@ -2068,24 +2129,24 @@
       cs_pause_rec: "Pause music while recording", cs_pause_rec_s: "Pause music when you start recording a video message",
       cs_pause_ply: "Pause music while playing media", cs_mic_vm: "Microphone for voice messages",
       cs_other: "Other Settings", cs_dir_share: "Direct Share", cs_dir_share_s: "Show recent chats in Android share menu",
-      cs_18plus: "Show 18+ Content", cs_18plus_s: "Do not hide media that contains content suitable only for adults",
+      cs_18plus: "Privacy Spoiler Blur", cs_18plus_s: "Blur photos & videos in chats until you tap to view",
       cs_send_ent: "Send with Enter", cs_dist_unit: "Distance Units",
       privacy: "Privacy and Security", privacy_sub: "PIN Lock, Permissions, E2EE",
       p_sec: "Security", p_2fa: "Two-Step Verification", p_autodel: "Auto-Delete Messages", p_passcode: "Passcode Lock",
       p_passkeys: "Passkeys", p_login_email: "Login Email", p_blocked: "Blocked Users",
-      p_dev_note: "Review the list of devices where you are logged in to your VaultChat account.",
+      p_dev_note: "Review the list of devices where you are logged in to your Kavachly account.",
       p_priv: "Privacy", p_phone: "Phone Number", p_lastseen: "Last Seen & Online", p_photos: "Profile Photos",
       p_fwd: "Forwarded Messages", p_calls: "Calls", p_vmsgs: "Voice Messages", p_msgs: "Messages",
       p_bday: "Birthday", p_gifts: "Gifts", p_bio: "Bio", p_smusic: "Saved Music", p_invites: "Invites",
       p_priv_note: "You can restrict which users are allowed to add you to groups and channels.",
       p_del_acc: "Delete my account", p_away: "If away for", p_sd_title: "Self-Destruct if inactive for...",
       p_del_note: "If you do not come online at least once within this period, your account will be deleted along with all messages and contacts.",
-      p_bots: "Bots and websites", p_clr_pay: "Clear Payment and Shipping Info", p_logged_in: "Logged In with VaultChat",
-      p_bots_note: "Websites where you've used VaultChat to log in.",
+      p_bots: "Bots and websites", p_clr_pay: "Clear Payment and Shipping Info", p_logged_in: "Logged In with Kavachly",
+      p_bots_note: "Websites where you've used Kavachly to log in.",
       p_contacts_sec: "Contacts", p_del_synced: "Delete Synced Contacts", p_sync_c: "Sync Contacts", p_freq_c: "Suggest Frequent Contacts",
       p_freq_note: "Display people you message frequently at the top of the search section for quick access.",
       p_secret_sec: "Secret Chats", p_map_prov: "Map Preview Provider", p_link_prev: "Link Previews",
-      p_link_note: "Link previews will be generated on VaultChat servers. We do not store any data about the links you send.",
+      p_link_note: "Link previews will be generated on Kavachly servers. We do not store any data about the links you send.",
       p_clr_title: "Clear payment info", p_clr_desc: "Are you sure you want to clear your payment and shipping info?",
       p_ship_info: "Shipping info", p_pay_info: "Payment Info", p_clr_all: "Clear All",
       p_disc_all: "Disconnect All Websites", p_conn_sites: "Connected websites",
@@ -2099,9 +2160,9 @@
       n_badge: "Badge Counter", n_show_badge: "Show Badge Icon", n_inc_muted: "Include Muted Chats", n_cnt_unread: "Count Unread Messages",
       n_in_app: "In-app notifications", n_in_sound: "In-App Sounds", n_in_vib: "In-App Vibrate", n_in_prev: "In-App Preview",
       n_in_chat_s: "In-Chat Sounds", n_in_pop: "In-App Pop on Screen", n_in_pop_sub: "Show pop-up notifications while in app.",
-      n_events: "Events", n_joined: "Contact joined VaultChat", n_pinned: "Pinned Messages",
+      n_events: "Events", n_joined: "Contact joined Kavachly", n_pinned: "Pinned Messages",
       n_other: "Other", n_keep_alive: "Keep-Alive Service", n_keep_alive_sub: "Relaunch app when shut down. Enable for reliable notifications.",
-      n_bg_conn: "Background Connection", n_bg_conn_sub: "Keep a low-impact background connection to VaultChat for reliable notifications.",
+      n_bg_conn: "Background Connection", n_bg_conn_sub: "Keep a low-impact background connection to Kavachly for reliable notifications.",
       n_repeat: "Repeat Notifications", n_reset_sec: "Reset", n_reset_all: "Reset All Notifications",
       n_reset_sub: "Undo all custom notification settings for your contacts, groups and channels.",
       n_reset_done: "All notification settings reset!", n_test_pop: "Test In-App Notification",
@@ -2116,7 +2177,7 @@
       ds_cleared: "Cache & drafts cleared!", ds_reset_done: "Auto-download settings reset!",
       chat_folders: "Chat Folders", folders_sub: "Sort chats into folders",
       devices: "Devices", devices_sub: "Manage connected devices",
-      dev_intro: "Log into VaultChat Web on your Laptop by scanning a QR code.",
+      dev_intro: "Log into Kavachly Web on your Laptop by scanning a QR code.",
       add_device: "Link Desktop Device",
       this_device: "This device",
       linked_devices: "Linked Laptops & Web",
@@ -2147,7 +2208,7 @@
       greeting_txt: "👋 Hello!",
       ask_desc: "Use our 24×7 Auto Support Bot for instant help, or email us directly:",
       bot_ph: "Type your question or issue...",
-      bot_welcome: "Hello! 🤖 I am the VaultChat Auto Support Bot.\n\nAsk me anything (PIN lock, Secret Key, Screenshots, Camera/Contacts permissions, Groups, Themes, or Support Email) and I will help you right away!",
+      bot_welcome: "Hello! 🤖 I am the Kavachly Auto Support Bot.\n\nAsk me anything (PIN lock, Secret Key, Screenshots, Camera/Contacts permissions, Groups, Themes, or Support Email) and I will help you right away!",
       bot_chips: ["PIN Issue", "Cannot Decrypt", "Permissions", "Group Chat", "Email Support"],
       bot_pin: "🔐 **Vault PIN Help:**\n• Change PIN: Settings → Privacy & Security → Change Vault PIN.\n• 5 wrong PIN attempts automatically wipe local data for safety.\n• If you forgot your PIN, clear app data to register again or email: " + SUPPORT_EMAIL,
       bot_key: "🔑 **Secret Key / Decrypt Help:**\n• Both devices must enter the exact same Shared Secret Key and Vault ID.\n• If you see 'Cannot Decrypt', delete and re-add the contact with the matching key.",
@@ -2203,19 +2264,19 @@
       privacy: "प्राइवेसी और सुरक्षा", privacy_sub: "पिन लॉक, अनुमतियां, सुरक्षा",
       p_sec: "सुरक्षा", p_2fa: "टू-स्टेप वेरिफिकेशन", p_autodel: "ऑटो-डिलीट मैसेज", p_passcode: "पासकोड लॉक",
       p_passkeys: "पासकीज़", p_login_email: "लॉगिन ईमेल", p_blocked: "ब्लॉक किए गए यूज़र",
-      p_dev_note: "उन डिवाइस की सूची देखें जहाँ आपका VaultChat अकाउंट लॉगिन है।",
+      p_dev_note: "उन डिवाइस की सूची देखें जहाँ आपका Kavachly अकाउंट लॉगिन है।",
       p_priv: "प्राइवेसी", p_phone: "फ़ोन नंबर", p_lastseen: "लास्ट सीन और ऑनलाइन", p_photos: "प्रोफ़ाइल फ़ोटो",
       p_fwd: "फ़ॉरवर्ड मैसेज", p_calls: "कॉल्स", p_vmsgs: "वॉइस मैसेज", p_msgs: "मैसेज",
       p_bday: "जन्मदिन", p_gifts: "उपहार", p_bio: "बायो", p_smusic: "सेव किया गया संगीत", p_invites: "इनवाइट्स",
       p_priv_note: "आप तय कर सकते हैं कि कौन आपको ग्रुप और चैनलों में जोड़ सकता है।",
       p_del_acc: "मेरा अकाउंट हटाएं", p_away: "यदि निष्क्रिय रहे", p_sd_title: "निष्क्रिय रहने पर अकाउंट हटाएं...",
       p_del_note: "यदि आप इस अवधि में कम से कम एक बार ऑनलाइन नहीं आते हैं, तो आपका अकाउंट सभी मैसेज और संपर्कों सहित हटा दिया जाएगा।",
-      p_bots: "बॉट्स और वेबसाइट्स", p_clr_pay: "पेमेंट और शिपिंग जानकारी हटाएं", p_logged_in: "VaultChat से लॉगिन वेबसाइट्स",
-      p_bots_note: "वे वेबसाइट्स जहाँ आपने लॉगिन के लिए VaultChat का उपयोग किया है।",
+      p_bots: "बॉट्स और वेबसाइट्स", p_clr_pay: "पेमेंट और शिपिंग जानकारी हटाएं", p_logged_in: "Kavachly से लॉगिन वेबसाइट्स",
+      p_bots_note: "वे वेबसाइट्स जहाँ आपने लॉगिन के लिए Kavachly का उपयोग किया है।",
       p_contacts_sec: "संपर्क", p_del_synced: "सिंक किए गए संपर्क हटाएं", p_sync_c: "संपर्क सिंक करें", p_freq_c: "अक्सर बात होने वाले संपर्क दिखाएं",
       p_freq_note: "त्वरित पहुंच के लिए सर्च सेक्शन में सबसे ऊपर उन लोगों को दिखाएं जिनसे आप अक्सर बात करते हैं।",
       p_secret_sec: "सीक्रेट चैट्स", p_map_prov: "मैप प्रीव्यू प्रदाता", p_link_prev: "लिंक प्रीव्यू",
-      p_link_note: "लिंक प्रीव्यू VaultChat सर्वर पर बनेंगे। हम आपके भेजे लिंक का कोई डेटा स्टोर नहीं करते।",
+      p_link_note: "लिंक प्रीव्यू Kavachly सर्वर पर बनेंगे। हम आपके भेजे लिंक का कोई डेटा स्टोर नहीं करते।",
       p_clr_title: "पेमेंट जानकारी हटाएं", p_clr_desc: "क्या आप वाकई अपनी पेमेंट और शिपिंग जानकारी हटाना चाहते हैं?",
       p_ship_info: "शिपिंग जानकारी", p_pay_info: "पेमेंट जानकारी", p_clr_all: "सब हटाएं",
       p_disc_all: "सभी वेबसाइट्स डिस्कनेक्ट करें", p_conn_sites: "कनेक्टेड वेबसाइट्स",
@@ -2229,7 +2290,7 @@
       n_badge: "बैज काउंटर", n_show_badge: "बैज आइकन दिखाएं", n_inc_muted: "म्यूट चैट्स शामिल करें", n_cnt_unread: "अनपढ़े मैसेज गिनें",
       n_in_app: "इन-ऐप नोटिफिकेशन", n_in_sound: "इन-ऐप आवाज़", n_in_vib: "इन-ऐप वाइब्रेशन", n_in_prev: "इन-ऐप प्रीव्यू",
       n_in_chat_s: "चैट के अंदर आवाज़", n_in_pop: "स्क्रीन पर पॉप-अप नोटिफिकेशन", n_in_pop_sub: "ऐप में रहते हुए पॉप-अप नोटिफिकेशन दिखाएं।",
-      n_events: "इवेंट्स", n_joined: "संपर्क VaultChat से जुड़ा", n_pinned: "पिन किए गए मैसेज",
+      n_events: "इवेंट्स", n_joined: "संपर्क Kavachly से जुड़ा", n_pinned: "पिन किए गए मैसेज",
       n_other: "अन्य", n_keep_alive: "कीप-अलाइव सर्विस", n_keep_alive_sub: "ऐप बंद होने पर दोबारा चलाएं। भरोसेमंद नोटिफिकेशन के लिए चालू रखें।",
       n_bg_conn: "बैकग्राउंड कनेक्शन", n_bg_conn_sub: "भरोसेमंद नोटिफिकेशन के लिए कम बैटरी वाला बैकग्राउंड कनेक्शन चालू रखें।",
       n_repeat: "नोटिफिकेशन दोहराएं", n_reset_sec: "रीसेट", n_reset_all: "सभी नोटिफिकेशन रीसेट करें",
@@ -2246,7 +2307,7 @@
       ds_cleared: "कैश और ड्राफ्ट साफ़ हो गए!", ds_reset_done: "ऑटो-डाउनलोड सेटिंग्स रीसेट हो गईं!",
       chat_folders: "चैट फ़ोल्डर", folders_sub: "चैट्स को फ़ोल्डर में बांटें",
       devices: "डिवाइस", devices_sub: "जुड़े हुए डिवाइस देखें",
-      dev_intro: "अपने लैपटॉप पर VaultChat Web खोलें और QR कोड स्कैन करके कनेक्ट करें।",
+      dev_intro: "अपने लैपटॉप पर Kavachly Web खोलें और QR कोड स्कैन करके कनेक्ट करें।",
       add_device: "नया डिवाइस जोड़ें (QR स्कैन)",
       this_device: "यह डिवाइस",
       linked_devices: "जुड़े हुए लैपटॉप",
@@ -2479,7 +2540,7 @@
         window.VaultBridge.setAppDisguise(mode);
       }
       openAppDisguiseModal();
-      showToast(mode === "gold" ? "👑 Home Screen Icon changed to VaultChat Gold!" : (mode === "platinum" ? "💿 Home Screen Icon changed to VaultChat Platinum!" : (mode === "calc" ? "🧮 Disguised as Calculator!" : (mode === "notes" ? "📝 Disguised as Quick Notes!" : "🔐 Restored VaultChat Pro icon"))));
+      showToast(mode === "gold" ? "👑 Home Screen Icon changed to Kavachly Gold!" : (mode === "platinum" ? "💿 Home Screen Icon changed to Kavachly Platinum!" : (mode === "calc" ? "🧮 Disguised as Calculator!" : (mode === "notes" ? "📝 Disguised as Quick Notes!" : "🔐 Restored Kavachly icon"))));
       if (currentSubPage === "privacy") openSubPage("privacy", false);
     }
     function toggleCalcCover(on) {
@@ -2609,9 +2670,20 @@
       const pTheme = (typeof activePeer !== "undefined" && activePeer && appPrefs.peerThemes && appPrefs.peerThemes[activePeer.vaultId]) ? appPrefs.peerThemes[activePeer.vaultId] : null;
       if (pTheme && pTheme.me) root.setProperty("--bubble-me", pTheme.me);
       const bgVal = (pTheme && pTheme.wall) ? pTheme.wall : (customImg ? `url('${customImg}') center/cover no-repeat` : (appPrefs.wallCss || (document.body.classList.contains("dark") ? "#0e1621" : th.wall)));
-      if (box) box.style.background = bgVal;
-      if (hWrap) hWrap.style.background = bgVal;
-      if (cWrap) cWrap.style.background = bgVal;
+      const _hasExplicitWall = !!((pTheme && pTheme.wall) || customImg || appPrefs.wallCss);
+      if (box) {
+        box.style.setProperty("background", bgVal, _hasExplicitWall ? "important" : "");
+        if (customImg && !(pTheme && pTheme.wall)) {
+          box.style.setProperty("background-size", "cover", "important");
+          box.style.setProperty("background-position", "center", "important");
+        } else if (bgVal.includes("url(")) {
+          box.style.setProperty("background-size", "160px 160px, cover", "important");
+        }
+        if (_hasExplicitWall) box.style.setProperty("animation", "none", "important");
+        else box.style.removeProperty("animation");
+      }
+      if (hWrap) hWrap.style.setProperty("background", bgVal, _hasExplicitWall ? "important" : "");
+      if (cWrap) cWrap.style.setProperty("background", bgVal, _hasExplicitWall ? "important" : "");
       if (window.VaultBridge && window.VaultBridge.setScreenshotBlocked) {
         try { window.VaultBridge.setScreenshotBlocked(!!appPrefs.antiScreenshot); } catch (_e) {}
       }
@@ -2920,7 +2992,7 @@
         const res = await fetch(srvUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain" },
-          body: JSON.stringify({ action: "sendOtp", email, otp: code, phone, appName: "VaultChat Pro" })
+          body: JSON.stringify({ action: "sendOtp", email, otp: code, phone, appName: "Kavachly" })
         });
         const txt = await res.text();
         let ok = false;
@@ -2980,6 +3052,8 @@
       const email = (document.getElementById("authEmail") ? document.getElementById("authEmail").value : "").trim().toLowerCase();
       if (phone.length < 10) { showAuthErr(t("err_phone"), "authPhone"); return; }
       if (!email || email.indexOf("@") === -1 || email.indexOf(".") === -1) { showAuthErr("Valid Gmail ID daalein (e.g. name@gmail.com)", "authEmail"); return; }
+      const suChk = document.getElementById("suTermsChk");
+      if (suChk && !suChk.checked) { showAuthErr("Pehle Terms & Privacy Policy checkbox tick karein.", "suTermsChk"); return; }
       document.getElementById("authErr").style.display = "none";
       if (!isResend) {
         try {
@@ -3181,7 +3255,7 @@
     async function finalizeLoginSuccess(u, pin, srvUrl) {
       const ph = String(u.phone || "").replace(/\D/g, "").slice(-10);
       vUser = {
-        name: u.name || "VaultChat User",
+        name: u.name || "Kavachly User",
         phone: ph,
         email: u.email || "",
         uname: "@" + String(u.name || "user").toLowerCase().replace(/[^a-z0-9]/g, ""),
@@ -3199,8 +3273,16 @@
       if (u.backupJson) applyCloudBackup(u.backupJson);
       ensureOfficialWelcomeChat();
       await ensureEcdhKeys();
+      const restoredPk = await restoreVipPlanFromCloud(u, ph);
+      if (restoredPk && typeof restoreVipSkinFromCloud === "function") {
+        await restoreVipSkinFromCloud(u, ph);
+      }
       await vcRegisterActiveSession(ph);
-      showToast("✓ Welcome back! Single-device session active.");
+      if (restoredPk && VC_PLANS[restoredPk]) {
+        showToast("👑 Welcome back! " + VC_PLANS[restoredPk].name + " & theme restored.");
+      } else {
+        showToast("✓ Welcome back! Single-device session active.");
+      }
       routeApp(true);
     }
 
@@ -3434,7 +3516,7 @@
 
     // === AUTO SUPPORT BOT (MATCHES ACTIVE LANGUAGE) ===
     function emailSupportNow() {
-      const u = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("VaultChat Pro Support")}&body=${encodeURIComponent("Vault ID: " + (vUser ? vUser.vaultId : "") + "\n")}`;
+      const u = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Kavachly Support")}&body=${encodeURIComponent("Vault ID: " + (vUser ? vUser.vaultId : "") + "\n")}`;
       if (window.VaultBridge && window.VaultBridge.openExternalUrl) window.VaultBridge.openExternalUrl(u);
       else window.location.href = u;
     }
@@ -3511,6 +3593,10 @@
         return;
       }
       closeRoomMenu();
+      if (!currentSubPage && (!subPageStack || !subPageStack.length)) {
+        const rEl = document.getElementById("scrRoom");
+        window._subPageReturnScr = (rEl && rEl.classList.contains("active")) ? "scrRoom" : "scrMain";
+      }
       if (pushStack && currentSubPage && currentSubPage !== type) {
         subPageStack.push(currentSubPage);
       } else if (!pushStack) {
@@ -3597,7 +3683,7 @@
               </div>
             `).join("")}
           </div>
-          <div class="set-note">You can add up to 3 accounts on VaultChat Pro.</div>
+          <div class="set-note">You can add up to 3 accounts on Kavachly.</div>
 
           <div class="set-group">
             <div class="set-row" onclick="confirmAccountLogout()">
@@ -3780,7 +3866,8 @@
             <div class="wall-grid">
               ${filteredWalls.map(w => {
                 const isAct = appPrefs.wallCss === w.css;
-                return `<div class="wall-tile ${isAct?'active':''}" style="background:${w.css};background-size:160px 160px, cover;" onclick="selectWallpaperById('${w.id}')">${isAct?'<div class="wall-chk">✓</div>':''}<span class="wall-lbl">${w.name}</span></div>`;
+                const _bgSz = String(w.css || "").includes("url(") ? "160px 160px, cover" : "cover";
+                return `<div class="wall-tile ${isAct?'active':''}" style="background:${String(w.css||'').replace(/"/g,'&quot;')};background-size:${_bgSz};" onclick="selectWallpaperById('${w.id}')">${isAct?'<div class="wall-chk">✓</div>':''}<span class="wall-lbl">${w.name}</span></div>`;
               }).join("")}
             </div>
           </div>
@@ -4115,13 +4202,8 @@
 
           <div class="set-group">
             <div class="set-sec-title">${t("cs_other")}</div>
-            <div class="set-row"><div><div class="set-title">${t("cs_dir_share")}</div><div class="set-sub">${t("cs_dir_share_s")}</div></div>${swC("directShare", true)}</div>
-            <div class="set-row"><div><div class="set-title">${t("cs_18plus")}</div><div class="set-sub">${t("cs_18plus_s")}</div></div>${swC("show18Plus", false)}</div>
+            <div class="set-row"><div><div class="set-title">🫥 ${t("cs_18plus")}</div><div class="set-sub">${t("cs_18plus_s")}</div></div>${swC("show18Plus", false)}</div>
             <div class="set-row"><div class="set-title">${t("cs_send_ent")}</div>${swC("sendEnter", false)}</div>
-            <div class="set-row" onclick="openDistanceUnitsModal()">
-              <div class="set-title">${t("cs_dist_unit")}</div>
-              <span style="color:var(--accent);font-weight:700;">${appPrefs.distUnits || "Automatic"}</span>
-            </div>
           </div>
         `;
       } else if (type === "chat_animations") {
@@ -4176,7 +4258,7 @@
           ${!unlocked ? `
             <div class="card" style="background:${pk.bg};color:#fff;margin-bottom:10px;">
               <div style="font-weight:800;font-size:15px;">${pk.unlockType==='pro' ? '👑 Premium Exclusive Pack' : '🎁 ' + pk.reqRefs + '-Referral VIP Pack'}</div>
-              <div style="font-size:12.5px;opacity:0.95;margin:4px 0 10px;">${pk.unlockType==='pro' ? 'Unlock VaultChat Premium (or redeem 200 VaultPoints) to send these exclusive vector stickers!' : 'Refer ' + pk.reqRefs + ' friends to unlock! Progress: ' + curRefs + ' / ' + pk.reqRefs + ' friends joined.'}</div>
+              <div style="font-size:12.5px;opacity:0.95;margin:4px 0 10px;">${pk.unlockType==='pro' ? 'Unlock Kavachly Premium (or redeem 200 VaultPoints) to send these exclusive vector stickers!' : 'Refer ' + pk.reqRefs + ' friends to unlock! Progress: ' + curRefs + ' / ' + pk.reqRefs + ' friends joined.'}</div>
               <button class="chip" style="background:#fff;color:#0f172a;font-weight:800;border:none;" onclick="openVipLockPrompt('${pk.id}')">${pk.unlockType==='pro' ? '👑 Unlock Premium' : '📤 Share Referral Link'}</button>
             </div>
           ` : ""}
@@ -4393,7 +4475,7 @@
           <div class="set-group" style="padding:16px;text-align:center;">
             <div style="font-size:44px;margin-bottom:8px;">🔑</div>
             <div style="font-weight:700;font-size:16px;margin-bottom:6px;">Device Passkey: ${appPrefs.passkeyOn ? 'Active ✓' : 'Off'}</div>
-            <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Use your Android device key to sign in faster and protect your VaultChat account.</div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Use your Android device key to sign in faster and protect your Kavachly account.</div>
             <button class="btn btn-blue" onclick="togglePasskey()">${appPrefs.passkeyOn ? 'Remove Passkey' : 'Create Passkey'}</button>
           </div>`;
       } else if (type === "priv_email") {
@@ -4432,7 +4514,7 @@
               <div class="set-left"><span style="font-size:18px;">✋</span><div class="set-title" style="color:#ef4444;">${t("p_disc_all")}</div></div>
             </div>
           </div>
-          <div class="set-note">You can log in on websites that support signing in with VaultChat.</div>
+          <div class="set-note">You can log in on websites that support signing in with Kavachly.</div>
           <div class="set-group">
             <div class="set-sec-title">${t("p_conn_sites")}</div>
             ${sites.length ? sites.map((s, idx) => `
@@ -4444,7 +4526,7 @@
                 <span style="font-size:12px;color:var(--muted);">${s.date}</span>
               </div>`).join("") : '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;">No connected websites.</div>'}
           </div>
-          <div class="set-note">Tap to disconnect from your VaultChat account.</div>`;
+          <div class="set-note">Tap to disconnect from your Kavachly account.</div>`;
       } else if (type === "notif") {
         titleEl.textContent = t("notifications");
         const sw = (k, defVal) => `<label class="tg-switch" onclick="event.stopPropagation()"><input type="checkbox" ${(appPrefs[k] !== undefined ? appPrefs[k] : defVal) ? 'checked' : ''} onchange="toggleNotifPref('${k}', this.checked)"><span class="tg-slider"></span></label>`;
@@ -4596,7 +4678,7 @@
             <div class="set-sec-title" style="color:#2aabee;">${t("ds_stream")}</div>
             <div class="set-row"><div class="set-title">${t("ds_stream_opt")}</div>${sw("streamMedia", true)}</div>
           </div>
-          <div class="tg-ds-note">When possible, VaultChat Pro will start playing videos and music right away, without waiting for the files to fully download.</div>
+          <div class="tg-ds-note">When possible, Kavachly will start playing videos and music right away, without waiting for the files to fully download.</div>
 
           <div class="set-group">
             <div class="set-sec-title" style="color:#2aabee;">${t("ds_calls")}</div>
@@ -4685,7 +4767,7 @@
               </div>
             </div>
             <h3 style="margin:12px 0 4px;">${t("ds_stor_use")}</h3>
-            <p style="font-size:12px;color:var(--muted);margin:0;">VaultChat uses &lt;1% of your device storage.</p>
+            <p style="font-size:12px;color:var(--muted);margin:0;">Kavachly uses &lt;1% of your device storage.</p>
           </div>
           <div class="set-group">
             <div class="set-row"><div class="set-left"><span style="color:#22c55e;">●</span><div class="set-title">Documents (${dPct}%)</div></div><span style="color:var(--accent);font-weight:700;">${Math.round(totalKb*0.36)} KB</span></div>
@@ -4906,7 +4988,7 @@
                 <div class="set-ico" style="background:#22c55e;">🤖</div>
                 <div>
                   <div class="set-title">Android Phone</div>
-                  <div class="set-sub">VaultChat Pro v2.0 • ${t("online")}</div>
+                  <div class="set-sub">Kavachly v2.0 • ${t("online")}</div>
                 </div>
               </div>
             </div>
@@ -5013,7 +5095,7 @@
         openSubPage("features_channel", false);
         return;
       } else if (type === "features_channel") {
-        titleEl.textContent = "VaultChat Features";
+        titleEl.textContent = "Kavachly Features";
         rightEl.innerHTML = `<button class="icon-btn" onclick="openSubPage('features_admins', true)" title="Admins">👥</button>`;
         const joined = appPrefs.featJoined !== false;
         const muted = !!appPrefs.featMuted;
@@ -5023,7 +5105,7 @@
         bodyEl.innerHTML = `
           <div style="background:linear-gradient(160deg,#475569,#1e293b);color:#fff;border-radius:18px;padding:18px 14px 14px;text-align:center;margin-bottom:12px;">
             <div style="width:74px;height:74px;border-radius:50%;background:#0f172a;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:38px;border:2px solid rgba(255,255,255,0.25);">🛡️</div>
-            <div style="font-size:19px;font-weight:800;">VaultChat Features <span style="color:#38bdf8;">✓</span></div>
+            <div style="font-size:19px;font-weight:800;">Kavachly Features <span style="color:#38bdf8;">✓</span></div>
             <div style="font-size:12.5px;opacity:0.82;margin-top:2px;">${subs.toLocaleString()} subscribers</div>
             <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;">
               <div onclick="toggleFeatJoin()" style="background:rgba(255,255,255,0.14);border-radius:12px;padding:8px 4px;cursor:pointer;font-size:11.5px;font-weight:700;">
@@ -5035,17 +5117,17 @@
               <div onclick="shareFeatureChannel()" style="background:rgba(255,255,255,0.14);border-radius:12px;padding:8px 4px;cursor:pointer;font-size:11.5px;font-weight:700;">
                 <div style="font-size:17px;">↗️</div>Share
               </div>
-              <div onclick="showToast('Reported to VaultChat Team')" style="background:rgba(255,255,255,0.14);border-radius:12px;padding:8px 4px;cursor:pointer;font-size:11.5px;font-weight:700;">
+              <div onclick="showToast('Reported to Kavachly Team')" style="background:rgba(255,255,255,0.14);border-radius:12px;padding:8px 4px;cursor:pointer;font-size:11.5px;font-weight:700;">
                 <div style="font-size:17px;">⚠️</div>Report
               </div>
             </div>
           </div>
 
           <div class="set-group" style="padding:12px 14px;">
-            <div style="font-size:13.5px;line-height:1.45;">VaultChat stands for freedom and privacy and has many easy to use features.</div>
+            <div style="font-size:13.5px;line-height:1.45;">Kavachly stands for freedom and privacy and has many easy to use features.</div>
             <div style="font-size:11.5px;color:var(--muted);margin:3px 0 10px;">Description</div>
             <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:10px;" onclick="shareFeatureChannel()">
-              <div><div style="font-weight:700;font-size:13.5px;">vaultchat.app/VaultChatTips</div><div style="font-size:11.5px;color:var(--muted);">Invite Link</div></div>
+              <div><div style="font-weight:700;font-size:13.5px;">vaultchat.app/KavachlyTips</div><div style="font-size:11.5px;color:var(--muted);">Invite Link</div></div>
               <span style="font-size:20px;color:var(--accent);">⊞</span>
             </div>
           </div>
@@ -5069,27 +5151,27 @@
             ` : (activeTab === "gifts" ? `
               <div style="text-align:center;padding:18px 8px;">
                 <div style="font-size:40px;">🎁</div>
-                <div style="font-weight:700;margin-top:6px;">Send a Gift to VaultChat Team</div>
+                <div style="font-weight:700;margin-top:6px;">Send a Gift to Kavachly Team</div>
                 <div style="display:flex;justify-content:center;gap:10px;margin-top:10px;">
                   ${["🧸","🌹","💎","🎂","🏆"].map(g => `<button class="chip" style="font-size:20px;" onclick="showToast('Sent ' + '${g}' + ' gift!')">${g}</button>`).join("")}
                 </div>
               </div>
             ` : (activeTab === "links" ? `
               <div style="font-size:13px;line-height:1.8;">
-                • <span style="color:var(--accent);">vaultchat.app/VaultChatTips</span><br/>
-                • <span style="color:var(--accent);" onclick="openInAppBrowser('home')">VaultChat Privacy Policy</span><br/>
-                • <span style="color:var(--accent);" onclick="openInAppBrowser('faq')">VaultChat FAQ</span>
+                • <span style="color:var(--accent);">vaultchat.app/KavachlyTips</span><br/>
+                • <span style="color:var(--accent);" onclick="openInAppBrowser('home')">Kavachly Privacy Policy</span><br/>
+                • <span style="color:var(--accent);" onclick="openInAppBrowser('faq')">Kavachly FAQ</span>
               </div>
             ` : `
-              <div class="set-row" onclick="openSubPage('features_feed', true)"><div class="set-left"><div class="set-ico" style="background:#2aabee;">🔒</div><div><div class="set-title">VaultChat Security Alerts</div><div class="set-sub">2.1M subscribers</div></div></div></div>
-              <div class="set-row" onclick="openSubPage('features_feed', true)"><div class="set-left"><div class="set-ico" style="background:#8b5cf6;">🤖</div><div><div class="set-title">VaultChat Bots &amp; Automation</div><div class="set-sub">980K subscribers</div></div></div></div>
+              <div class="set-row" onclick="openSubPage('features_feed', true)"><div class="set-left"><div class="set-ico" style="background:#2aabee;">🔒</div><div><div class="set-title">Kavachly Security Alerts</div><div class="set-sub">2.1M subscribers</div></div></div></div>
+              <div class="set-row" onclick="openSubPage('features_feed', true)"><div class="set-left"><div class="set-ico" style="background:#8b5cf6;">🤖</div><div><div class="set-title">Kavachly Bots &amp; Automation</div><div class="set-sub">980K subscribers</div></div></div></div>
             `))}
           </div>
 
           <button class="btn btn-soft" onclick="openSubPage('features_admins', true)">👥 Manage Channel Admins (Team)</button>
         `;
       } else if (type === "features_feed") {
-        titleEl.textContent = "VaultChat Features ✓";
+        titleEl.textContent = "Kavachly Features ✓";
         rightEl.innerHTML = `<button class="icon-btn" onclick="openSubPage('features_admins', true)">👥</button>`;
         const posts = getFeatureChannelPosts();
         const admins = JSON.parse(localStorage.getItem("vc_feat_admins") || "[]");
@@ -5097,7 +5179,7 @@
         bodyEl.innerHTML = `
           <div style="background:var(--panel);border-left:3px solid var(--accent);padding:8px 12px;border-radius:10px;margin-bottom:12px;font-size:12.5px;">
             <b style="color:var(--accent);">Pinned Message</b><br/>
-            VaultChat Pro was built to protect privacy with AES-256-GCM encryption and zero ads.
+            Kavachly was built to protect privacy with AES-256-GCM encryption and zero ads.
           </div>
           ${posts.map(pt => `
             <div class="card" style="padding:12px;margin-bottom:10px;">
@@ -5138,7 +5220,7 @@
             ${admins.map((a, i) => `<div class="set-row"><div class="set-title">${a} (Admin)</div><button class="chip" style="color:#ef4444;" onclick="removeFeatureAdmin(${i})">Remove</button></div>`).join("")}
           </div>`;
       } else if (type === "vip_power") {
-        titleEl.textContent = "👑 VaultChat PRO";
+        titleEl.textContent = "👑 Kavachly PRO";
         const uName = (vUser && vUser.name) ? vUser.name : "VIP Member";
         const curVfx = appPrefs.voiceFx || "normal";
         const curFls = appPrefs.fakeLastSeen || "real";
@@ -5150,7 +5232,7 @@
               <div class="prof-avatar-lg vip-ring-gold" style="width:58px;height:58px;font-size:24px;margin:0;background:linear-gradient(135deg,#fde047,#b45309);color:#1c1204;">${uName.charAt(0).toUpperCase()}</div>
               <div style="flex:1;">
                 <div style="display:flex;align-items:center;gap:6px;">
-                  <span style="font-size:18px;font-weight:900;letter-spacing:0.3px;">VaultChat PRO</span>
+                  <span style="font-size:18px;font-weight:900;letter-spacing:0.3px;">Kavachly PRO</span>
                   <span style="background:${hasPlanRank(1) ? 'linear-gradient(135deg,#fde047,#f59e0b)' : 'rgba(148,163,184,0.28)'};color:${hasPlanRank(1) ? '#1c1204' : '#e2e8f0'};font-size:10px;font-weight:900;padding:2px 8px;border-radius:999px;">${hasPlanRank(4) ? 'LIFETIME VIP' : hasPlanRank(3) ? 'PLATINUM VIP' : hasPlanRank(1) ? 'GOLD VIP' : 'FREE PLAN'}</span>
                 </div>
                 <div style="font-size:12px;color:#fde68a;margin-top:3px;">Welcome, ${uName} • ${hasPlanRank(1) ? 'Premium Tools Active' : 'Upgrade to unlock locked tools 🔒'}</div>
@@ -5276,6 +5358,20 @@
       } else if (type === "secret_vault") {
         if (!hasPlanRank(3)) { promptPlanUpgrade(3, "Secret Hidden Chat Vault"); return; }
         titleEl.textContent = "🕵️ Secret Hidden Chat Vault";
+        if (sessionStorage.getItem("vc_secret_unlocked") !== "1") {
+          bodyEl.innerHTML = `
+            <div style="background:linear-gradient(135deg,#0f172a,#1e293b);border:1.5px solid rgba(56,189,248,0.45);border-radius:16px;padding:22px 16px;margin:24px 0;text-align:center;">
+              <div style="font-size:40px;margin-bottom:8px;">🔒</div>
+              <div style="font-size:16px;font-weight:900;color:#f8fafc;margin-bottom:6px;">Secret Vault Locked</div>
+              <div style="font-size:12px;color:#cbd5e1;line-height:1.45;margin-bottom:14px;">Hidden chats aur vault settings dekhne ke liye apna <b>Secret Code</b> daalein.</div>
+              <input id="inpUnlockVaultCode" type="password" placeholder="Enter Secret Code" onkeydown="if(event.key==='Enter')unlockSecretVaultPrompt()" style="margin:0 0 10px;text-align:center;font-weight:800;letter-spacing:2px;" />
+              <button class="btn btn-blue" style="margin:0;" onclick="unlockSecretVaultPrompt()">🔓 Unlock Vault</button>
+              <div id="svLockErr" style="color:#fca5a5;font-size:12px;margin-top:8px;min-height:16px;"></div>
+            </div>`;
+          showScr("scrSubPage");
+          setTimeout(() => { const el = document.getElementById("inpUnlockVaultCode"); if (el) el.focus(); }, 180);
+          return;
+        }
         const hiddenIds = getHiddenChatIds();
         const curCode = getSecretVaultCode();
         const list = (typeof contacts !== "undefined" ? contacts : []).filter(c => !String(c.vaultId).startsWith("SAVED-"));
@@ -5283,16 +5379,19 @@
         const normalList = list.filter(c => !hiddenIds.includes(c.vaultId));
         bodyEl.innerHTML = `
           <div style="background:linear-gradient(135deg,#0f172a,#1e293b);border:1.5px solid rgba(56,189,248,0.45);border-radius:14px;padding:12px 14px;margin-bottom:12px;">
-            <div style="font-size:11px;font-weight:800;color:#38bdf8;margin-bottom:4px;">PLATINUM STEALTH PRIVACY</div>
-            <div style="font-size:12px;color:#cbd5e1;line-height:1.45;">Chhupi hui chats normal list se 100% gayab rahengi. Sirf <b>Search Box me Secret Code</b> daalne par khulengi aur app minimize hote hi apne-aap lock ho jayengi.</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+              <div style="font-size:11px;font-weight:800;color:#38bdf8;">PLATINUM STEALTH PRIVACY</div>
+              <button class="chip" style="background:#ef4444;color:#fff;border:none;font-size:10.5px;font-weight:800;padding:4px 10px;" onclick="lockSecretVaultNow()">🔒 Lock Now</button>
+            </div>
+            <div style="font-size:12px;color:#cbd5e1;line-height:1.45;">Chhupi hui chats normal list se 100% gayab rahengi. Sirf <b>Secret Code</b> daalne par khulengi aur app minimize hote hi apne-aap lock ho jayengi.</div>
             <div style="display:flex;gap:8px;margin-top:10px;">
-              <input id="inpSecretCode" value="${curCode.replace(/"/g, "")}" placeholder="#7860" style="margin:0;flex:1;" />
-              <button class="btn btn-blue" style="width:auto;margin:0;padding:0 14px;" onclick="const v=(document.getElementById('inpSecretCode').value||'').trim();if(v.length<3){showToast('Kam se kam 3 chars rakho');return;}localStorage.setItem('vc_secret_code',v);showToast('🔐 Secret Code Saved: '+v);">Save Code</button>
+              <input id="inpSecretCode" type="password" value="${curCode.replace(/"/g, "")}" placeholder="New Secret Code" style="margin:0;flex:1;" />
+              <button class="btn btn-blue" style="width:auto;margin:0;padding:0 14px;" onclick="const v=(document.getElementById('inpSecretCode').value||'').trim();if(v.length<3){showToast('Kam se kam 3 chars rakho');return;}localStorage.setItem('vc_secret_code',v);showToast('🔐 Secret Code Updated!');">Save Code</button>
             </div>
           </div>
           <div class="set-group">
             <div class="set-sec-title">Hidden Chats (${hiddenList.length})</div>
-            ${hiddenList.length ? hiddenList.map(c => `<div class="set-row" onclick="sessionStorage.setItem('vc_secret_unlocked','1');openChatRoom('${c.vaultId}')">
+            ${hiddenList.length ? hiddenList.map(c => `<div class="set-row" onclick="openHiddenVaultChat('${c.vaultId}')">
               <div><div class="set-title">🕵️ ${String(c.name||c.vaultId).replace(/</g,"&lt;")}</div><div class="set-sub">Tap to open • Hidden from list</div></div>
               <button class="chip" style="background:#334155;color:#fff;border:none;font-size:11px;" onclick="event.stopPropagation();toggleHideChat('${c.vaultId}')">Unhide</button>
             </div>`).join("") : '<div style="padding:12px 14px;font-size:12px;color:var(--muted);">Abhi koi chat chhupi nahi hai.</div>'}
@@ -5312,7 +5411,7 @@
           <div onclick="openVcDemoVideoModal()" style="margin-bottom:12px;padding:11px 14px;border-radius:14px;background:linear-gradient(135deg,#1e1b4b,#78350f);border:1.5px solid rgba(250,204,21,0.5);display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;">
             <div>
               <div style="font-size:13px;font-weight:900;color:#fef08a;">🎬 Watch 30s App &amp; Plans Demo</div>
-              <div style="font-size:11px;color:#e2e8f0;">See Gold, Platinum, Secret Vault (#7860) &amp; Logos</div>
+              <div style="font-size:11px;color:#e2e8f0;">See Gold, Platinum, Secret Vault &amp; Logos</div>
             </div>
             <span style="background:#f59e0b;color:#1c1204;padding:6px 12px;border-radius:999px;font-size:11.5px;font-weight:900;flex-shrink:0;">▶ Play</span>
           </div>
@@ -5568,7 +5667,14 @@
         return;
       }
       currentSubPage = null;
-      showScr("scrMain");
+      const retScr = window._subPageReturnScr || "scrMain";
+      window._subPageReturnScr = "scrMain";
+      if (retScr === "scrRoom" && activePeer) {
+        applyThemeAndWall();
+        showScr("scrRoom");
+      } else {
+        showScr("scrMain");
+      }
     }
 
     function saveAccountSubPage() {
@@ -5643,7 +5749,7 @@
       showToast("Switched to " + vUser.name);
     }
     function confirmAccountLogout() {
-      if (confirm("Log out or lock VaultChat?")) {
+      if (confirm("Log out or lock Kavachly?")) {
         lockVaultNow();
       }
     }
@@ -5705,8 +5811,29 @@
       const f = e.target.files && e.target.files[0];
       if (!f) return;
       const r = new FileReader();
-      r.onload = ev => { localStorage.setItem("vc_custom_wall", ev.target.result); applyThemeAndWall(); };
+      r.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxW = 900;
+            const sc = Math.min(1, maxW / (img.width || maxW));
+            const cv = document.createElement("canvas");
+            cv.width = Math.max(1, Math.round(img.width * sc));
+            cv.height = Math.max(1, Math.round(img.height * sc));
+            cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+            const dataUrl = cv.toDataURL("image/jpeg", 0.78);
+            localStorage.setItem("vc_custom_wall", dataUrl);
+            applyThemeAndWall();
+            showToast("🖼️ Gallery wallpaper applied!");
+            if (currentSubPage === "wallpapers") openSubPage("wallpapers", false);
+          } catch (_err) {
+            showToast("⚠️ Photo too large, try smaller image");
+          }
+        };
+        img.src = ev.target.result;
+      };
       r.readAsDataURL(f);
+      e.target.value = "";
     }
 
     function clearStorageCacheAction() {
@@ -5913,7 +6040,7 @@
       if (!b) return;
       popTargetId = vaultId || null;
       document.getElementById("popAvatar").textContent = (sender || "V").charAt(0).toUpperCase();
-      document.getElementById("popTitle").textContent = sender || "VaultChat";
+      document.getElementById("popTitle").textContent = sender || "Kavachly";
       document.getElementById("popBody").textContent = (appPrefs.nPreview !== false) ? (text || "New encrypted message") : "New encrypted message";
       b.classList.add("show");
       clearTimeout(vcPopTimer);
@@ -5925,7 +6052,7 @@
       if (openChat && popTargetId) openChatRoom(popTargetId);
     }
     function testInAppNotif() {
-      showInAppPop("VaultChat Pro", "In-App Pop on Screen is active and working!", null);
+      showInAppPop("Kavachly", "In-App Pop on Screen is active and working!", null);
     }
     function updateNavBadge() {
       const nb = document.getElementById("navBadge");
@@ -6006,7 +6133,7 @@
       openRadioModal(t("p_sd_title"), "selfDestruct", ["1 month", "3 months", "6 months", "12 months", "18 months", "24 months"], "18 months", "privacy");
     }
     function openMapProviderModal() {
-      openRadioModal(t("p_map_prov"), "mapProv", ["VaultChat", "Google", "No Previews"], "No Previews", "privacy");
+      openRadioModal(t("p_map_prov"), "mapProv", ["Kavachly", "Google", "No Previews"], "No Previews", "privacy");
     }
     function openClearPayModal() {
       document.getElementById("clearPayModal").classList.add("open");
@@ -6202,7 +6329,7 @@
       const fObjs = getFolderObjs();
       const fo = fObjs.find(x => x.id === editingFolderId);
       const url = "https://vaultchat.pro/folder/" + encodeURIComponent((fo ? fo.name : "folder") + "-" + (editingFolderId || "1"));
-      if (window.VaultBridge && window.VaultBridge.shareText) window.VaultBridge.shareText("VaultChat Folder", `Join my VaultChat Pro folder "${fo ? fo.name : ''}": ${url}`);
+      if (window.VaultBridge && window.VaultBridge.shareText) window.VaultBridge.shareText("Kavachly Folder", `Join my Kavachly folder "${fo ? fo.name : ''}": ${url}`);
       else if (window.VaultBridge && window.VaultBridge.copyToClipboard) window.VaultBridge.copyToClipboard("Folder Link", url);
       else showToast("🔗 Invite link ready!");
     }
@@ -6313,7 +6440,7 @@
           body: JSON.stringify({ action: "vcSendMsg", phone: vUser.phone, roomId: qrId, senderId: vUser.vaultId, cipher: btoa(unescape(encodeURIComponent(payload))), expireAt: Date.now() + 120000 })
         });
         const linked = JSON.parse(localStorage.getItem("vc_linked_devs") || "[]");
-        linked.unshift({ name: "Laptop / VaultChat Web", ts: new Date().toLocaleString() });
+        linked.unshift({ name: "Laptop / Kavachly Web", ts: new Date().toLocaleString() });
         localStorage.setItem("vc_linked_devs", JSON.stringify(linked.slice(0, 5)));
         closeQrScanner();
       } catch (_e) {
@@ -6412,7 +6539,8 @@
       r.readAsDataURL(f);
     }
 
-    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function openModal(id) { const el = document.getElementById(id); if (el) el.classList.add("open"); }
+    function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove("open"); }
 
     function openSavedMessages() {
       closeOverflowMenu();
@@ -6778,6 +6906,11 @@
       const menu = document.getElementById("chatSelMenu");
       if (selH) selH.style.display = n > 0 ? "flex" : "none";
       if (normH) normH.style.display = n > 0 ? "none" : "flex";
+      const sInp = document.getElementById("chatSearchInput");
+      if (sInp) {
+        if (n > 0) { try { sInp.blur(); } catch (_e) {} sInp.disabled = true; sInp.style.pointerEvents = "none"; }
+        else { sInp.disabled = false; sInp.style.pointerEvents = ""; }
+      }
       if (cntEl) cntEl.textContent = String(n);
       if (n === 0 && menu) menu.classList.remove("open");
       if (n > 0) {
@@ -6810,6 +6943,8 @@
         if (chatHoldMoved) return;
         justChatLongPressed = true;
         selectedChats[vid] = true;
+        try { const ae = document.activeElement; if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA")) ae.blur(); } catch (_e) {}
+        try { const sel = window.getSelection(); if (sel) sel.removeAllRanges(); } catch (_e) {}
         try { if (navigator.vibrate) navigator.vibrate(18); } catch (_e) {}
         updateChatSelectionUi();
         renderContactList();
@@ -6833,6 +6968,8 @@
       openChatRoom(vid);
     }
     function toggleChatSelMenu() {
+      try { const ae = document.activeElement; if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA")) ae.blur(); } catch (_e) {}
+      try { const sel = window.getSelection(); if (sel) sel.removeAllRanges(); } catch (_e) {}
       const m = document.getElementById("chatSelMenu");
       if (m) m.classList.toggle("open");
     }
@@ -6896,6 +7033,22 @@
       localStorage.setItem("vc_contacts", JSON.stringify(contacts));
       clearChatSelection();
       showToast("🧹 Cache cleared");
+    }
+    function toggleSelectedChatsHide() {
+      const m = document.getElementById("chatSelMenu");
+      if (m) m.classList.remove("open");
+      if (!hasPlanRank(3)) { clearChatSelection(); promptPlanUpgrade(3, "Secret Hidden Chat Vault"); return; }
+      const ids = Object.keys(selectedChats);
+      if (!ids.length) { clearChatSelection(); return; }
+      let arr = (typeof getHiddenChatIds === "function") ? getHiddenChatIds() : [];
+      let hiddenCount = 0;
+      ids.forEach(id => {
+        if (!arr.includes(id)) { arr.push(id); hiddenCount++; }
+      });
+      setHiddenChatIds(arr);
+      clearChatSelection();
+      if (typeof renderContactList === "function") renderContactList();
+      showToast(hiddenCount > 1 ? ("🕵️ " + hiddenCount + " chats Secret Vault me chhup gayi!") : "🕵️ Chat ab Secret Vault me chhup gayi!");
     }
     function openAddSelectedChatsToFolder() {
       const m = document.getElementById("chatSelMenu");
@@ -6962,7 +7115,7 @@
         const isSel = !!selectedChats[c.vaultId];
         const listTick = c.lastFromMe ? (c.lastRead ? `<span style="color:#1d9bf0;font-weight:800;margin-right:3px;">✓✓</span>` : `<span style="color:#16a34a;font-weight:800;margin-right:3px;">✓</span>`) : "";
         return `
-        <div class="chat-row" style="${isSel ? 'background:rgba(42,171,238,0.10);' : ''}" ontouchstart="startChatHold('${c.vaultId}',event)" ontouchmove="moveChatHold(event)" ontouchend="cancelChatHold()" onmousedown="startChatHold('${c.vaultId}',event)" onmouseup="cancelChatHold()" onmouseleave="cancelChatHold()" onclick="handleChatRowTap('${c.vaultId}')">
+        <div class="chat-row" style="${isSel ? 'background:rgba(42,171,238,0.10);' : ''}" oncontextmenu="return false;" ontouchstart="startChatHold('${c.vaultId}',event)" ontouchmove="moveChatHold(event)" ontouchend="cancelChatHold()" onmousedown="startChatHold('${c.vaultId}',event)" onmouseup="cancelChatHold()" onmouseleave="cancelChatHold()" onclick="handleChatRowTap('${c.vaultId}')">
           <div class="avatar-wrap">
             <div class="avatar" style="${isGrp ? 'background:linear-gradient(135deg,#8b5cf6,#6d28d9);' : ''}">${isGrp ? '👥' : c.name.charAt(0).toUpperCase()}</div>
             ${isSel ? '<div class="chat-sel-badge">✓</div>' : ''}
@@ -7035,11 +7188,11 @@
         pb.innerHTML = inviteCard;
         return;
       }
-      pb.innerHTML = `<div style="padding:10px 14px;font-size:12px;font-weight:700;color:#16a34a;background:var(--pill);">✓ VaultChat Users (${filtered.length})</div>` +
+      pb.innerHTML = `<div style="padding:10px 14px;font-size:12px;font-weight:700;color:#16a34a;background:var(--pill);">✓ Kavachly Users (${filtered.length})</div>` +
         filtered.map(p => {
           const safeN = String(p.name).replace(/'/g,"");
           const safeP = String(p.phone).replace(/'/g,"");
-          return `<div class="chat-row" onclick="startPhonebookChat('${safeN}','${safeP}')"><div class="avatar" style="background:#16a34a;">${String(p.name).charAt(0).toUpperCase()}</div><div class="chat-mid"><div class="chat-name">${String(p.name).replace(/</g,"&lt;")} <span style="font-size:10px;color:#16a34a;font-weight:800;">✓ VaultChat</span></div><div class="chat-prev">${String(p.phone).replace(/</g,"&lt;")}</div></div><button class="chip" style="background:#dcfce7;color:#15803d;border:none;font-weight:800;" onclick="event.stopPropagation();startPhonebookChat('${safeN}','${safeP}')">💬 Message</button></div>`;
+          return `<div class="chat-row" onclick="startPhonebookChat('${safeN}','${safeP}')"><div class="avatar" style="background:#16a34a;">${String(p.name).charAt(0).toUpperCase()}</div><div class="chat-mid"><div class="chat-name">${String(p.name).replace(/</g,"&lt;")} <span style="font-size:10px;color:#16a34a;font-weight:800;">✓ Kavachly</span></div><div class="chat-prev">${String(p.phone).replace(/</g,"&lt;")}</div></div><button class="chip" style="background:#dcfce7;color:#15803d;border:none;font-weight:800;" onclick="event.stopPropagation();startPhonebookChat('${safeN}','${safeP}')">💬 Message</button></div>`;
         }).join("") + inviteCard;
     }
     function syncPhoneContacts(silent) {
@@ -7098,6 +7251,29 @@
         box.dataset.pinHooked = "1";
         box.addEventListener("touchstart", () => { roomPinUntilTs = 0; }, { passive: true });
       }
+      if (window.visualViewport && !window._vcVvHooked) {
+        window._vcVvHooked = true;
+        const syncAppVh = () => {
+          const vv = window.visualViewport;
+          const h = Math.max(240, Math.round(vv.height));
+          document.documentElement.style.setProperty("--app-vh", h + "px");
+          if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0) {
+            window.scrollTo(0, 0);
+          }
+          const b = document.getElementById("msgsBox");
+          if (b && activePeer && ((b.scrollHeight - b.scrollTop - b.clientHeight) < 220 || Date.now() <= roomPinUntilTs)) {
+            requestAnimationFrame(() => { b.scrollTop = b.scrollHeight; });
+          }
+        };
+        window.visualViewport.addEventListener("resize", syncAppVh);
+        window.visualViewport.addEventListener("scroll", () => {
+          if (window.scrollY !== 0 || document.documentElement.scrollTop !== 0) {
+            window.scrollTo(0, 0);
+          }
+        });
+        window.addEventListener("resize", syncAppVh);
+        syncAppVh();
+      }
     })();
 
     function openChatRoom(vaultId) {
@@ -7136,6 +7312,8 @@
       if (gl) gl.textContent = appPrefs.ghostMode ? "ON" : "OFF";
       const ll = document.getElementById("roomLockLbl");
       if (ll) ll.textContent = lockedPin ? "Unlock This Chat" : "Lock This Chat";
+      const blLbl = document.getElementById("roomBlockLbl");
+      if (blLbl) blLbl.textContent = isPeerBlocked(activePeer.vaultId) ? "Unblock User" : "Block User";
       if (activePeer.unread) {
         activePeer.unread = 0;
         localStorage.setItem("vc_contacts", JSON.stringify(contacts));
@@ -7624,7 +7802,7 @@
     }
     function sharePeerContact() {
       if (!activePeer) return;
-      const txt = "VaultChat Contact: " + (activePeer.name || "User") + " (" + (document.getElementById("ppPhone")?.textContent || activePeer.vaultId) + ")";
+      const txt = "Kavachly Contact: " + (activePeer.name || "User") + " (" + (document.getElementById("ppPhone")?.textContent || activePeer.vaultId) + ")";
       if (window.VaultBridge && window.VaultBridge.shareText) window.VaultBridge.shareText("Share Contact", txt);
       else if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
       showToast("🔗 Contact shared");
@@ -7638,6 +7816,69 @@
         localStorage.setItem("vc_blocked_users", JSON.stringify(bl));
       }
       showToast("🚫 " + activePeer.name + " blocked");
+    }
+    function revealSpoilerMedia(wrapEl) {
+      if (!wrapEl) return;
+      wrapEl.classList.remove("vc-spoiler-blur");
+      const ov = wrapEl.querySelector(".vc-spoiler-ov");
+      if (ov) ov.remove();
+    }
+    function isPeerBlocked(vid) {
+      try {
+        const bl = JSON.parse(localStorage.getItem("vc_blocked_users") || "[]");
+        return bl.some(b => (typeof b === "string" ? b === vid : (b && b.vaultId === vid)));
+      } catch (_e) { return false; }
+    }
+    function toggleBlockActivePeer() {
+      if (!activePeer) return;
+      let bl = [];
+      try { bl = JSON.parse(localStorage.getItem("vc_blocked_users") || "[]"); } catch (_e) {}
+      const vid = activePeer.vaultId;
+      const already = isPeerBlocked(vid);
+      if (already) {
+        bl = bl.filter(b => (typeof b === "string" ? b !== vid : !(b && b.vaultId === vid)));
+        showToast("✅ " + (activePeer.name || "User") + " unblocked");
+      } else {
+        bl.push({ name: activePeer.name || vid, vaultId: vid });
+        showToast("🚫 " + (activePeer.name || "User") + " blocked");
+      }
+      localStorage.setItem("vc_blocked_users", JSON.stringify(bl));
+      const blLbl = document.getElementById("roomBlockLbl");
+      if (blLbl) blLbl.textContent = already ? "Block User" : "Unblock User";
+    }
+    function openReportPeerModal() {
+      if (!activePeer) return;
+      const sub = document.getElementById("reportPeerSub");
+      if (sub) sub.textContent = "Report " + (activePeer.name || activePeer.vaultId) + " (" + activePeer.vaultId + ")";
+      const note = document.getElementById("reportNoteInp");
+      if (note) note.value = "";
+      openModal("reportPeerModal");
+    }
+    async function submitReportPeer() {
+      if (!activePeer) return;
+      const reason = (document.getElementById("reportReasonSel") || {}).value || "Other";
+      const note = ((document.getElementById("reportNoteInp") || {}).value || "").trim();
+      const payload = {
+        reportedVaultId: activePeer.vaultId,
+        reportedName: activePeer.name || "",
+        reporterVaultId: (vUser && vUser.vaultId) ? vUser.vaultId : "unknown",
+        reason: reason,
+        note: note,
+        ts: Date.now()
+      };
+      closeModal("reportPeerModal");
+      try {
+        await fetch(`${FB_DB}/vc_reports.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        showToast("⚠️ Report submitted. Thank you!");
+      } catch (_e) {
+        const mail = "mailto:supportvaultpro369@gmail.com?subject=" + encodeURIComponent("Kavachly User Report: " + payload.reportedVaultId) + "&body=" + encodeURIComponent("Reason: " + reason + "\nDetails: " + note);
+        try { window.open(mail, "_blank"); } catch (__e) {}
+        showToast("📧 Email support to finish reporting");
+      }
     }
 
     function openLogoutConfirmModal() {
@@ -7721,7 +7962,7 @@
         const res = await fetch(`${FB_DB}/vc_users/${phRaw}.json`);
         const uData = await res.json();
         if (!uData || !uData.vaultId) {
-          errEl.textContent = "No registered VaultChat account found for this number.";
+          errEl.textContent = "No registered Kavachly account found for this number.";
           return;
         }
         await fetch(`${FB_DB}/vc_users/${phRaw}.json`, {
@@ -8751,6 +8992,41 @@
     function setHiddenChatIds(arr) {
       localStorage.setItem("vc_hidden_chats", JSON.stringify(arr));
     }
+    function unlockSecretVaultPrompt() {
+      const inp = document.getElementById("inpUnlockVaultCode");
+      const err = document.getElementById("svLockErr");
+      const v = (inp ? inp.value : "").trim();
+      if (v && v === getSecretVaultCode()) {
+        sessionStorage.setItem("vc_secret_unlocked", "1");
+        if (err) err.textContent = "";
+        openSubPage("secret_vault", false);
+      } else {
+        if (err) err.textContent = "Galat Secret Code! Dobara try karein.";
+        if (inp) { inp.value = ""; inp.focus(); }
+      }
+    }
+    function lockSecretVaultNow() {
+      sessionStorage.removeItem("vc_secret_unlocked");
+      showToast("🔒 Secret Vault Locked!");
+      openSubPage("secret_vault", false);
+    }
+    function openHiddenVaultChat(vaultId) {
+      const c = (typeof contacts !== "undefined" ? contacts : []).find(x => x.vaultId === vaultId);
+      const cname = c ? (c.name || vaultId) : vaultId;
+      const chatPin = appPrefs.lockedChats && appPrefs.lockedChats[vaultId];
+      const expected = chatPin || getSecretVaultCode();
+      const title = chatPin ? "🔐 Locked Hidden Chat" : "🔐 Secret Chat Password";
+      const sub = chatPin ? ("Enter Chat PIN for " + cname) : ("Enter Secret Code to open " + cname);
+      promptChatPin(title, sub, (entered) => {
+        if (entered && entered === expected) {
+          sessionStorage.setItem("vc_secret_unlocked", "1");
+          window._unlockedChatId = vaultId;
+          openChatRoom(vaultId);
+        } else {
+          showToast("❌ Galat Password / PIN!");
+        }
+      });
+    }
     function getSecretVaultCode() {
       return (localStorage.getItem("vc_secret_code") || "#7860").trim();
     }
@@ -8765,7 +9041,7 @@
         showToast("🕵️ Chat ab Secret Vault me chhup gayi!");
       }
       setHiddenChatIds(arr);
-      if (typeof renderChatList === "function") renderChatList();
+      if (typeof renderContactList === "function") renderContactList();
       if (currentSubPage === "secret_vault") openSubPage("secret_vault", false);
     }
     function checkSecretSearchTrigger(val) {
@@ -8819,16 +9095,177 @@
       if (!VIP_LOCK_ENFORCED) return true;
       return getActivePlanRank() >= minRank;
     }
-    function setActivePlanTier(planKey) {
+    function saveVipPlanToCloud(planKey, expiryMs, keyCode) {
+      try {
+        const ph = (typeof vUser !== "undefined" && vUser && vUser.phone) ? String(vUser.phone).replace(/\D/g, "").slice(-10) : "";
+        if (!ph || ph.length < 10) return;
+        const base = (typeof FB_DB !== "undefined" && FB_DB) ? FB_DB : "https://vaultchatpro-default-rtdb.asia-southeast1.firebasedatabase.app";
+        const payload = {
+          planKey: planKey,
+          planExpiry: Number(expiryMs || 0),
+          activeVipKey: String(keyCode || ""),
+          updatedAt: Date.now()
+        };
+        fetch(base + "/vc_users/" + encodeURIComponent(ph) + "/vip.json", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+      } catch (_e) {}
+    }
+    function saveVipSkinToCloud() {
+      try {
+        const ph = (typeof vUser !== "undefined" && vUser && vUser.phone) ? String(vUser.phone).replace(/\D/g, "").slice(-10) : "";
+        if (!ph || ph.length < 10) return;
+        if (typeof appPrefs === "undefined" || !appPrefs) return;
+        const base = (typeof FB_DB !== "undefined" && FB_DB) ? FB_DB : "https://vaultchatpro-default-rtdb.asia-southeast1.firebasedatabase.app";
+        const payload = {
+          vipAppSkin: String(appPrefs.vipAppSkin || ""),
+          fullAppGold: !!appPrefs.fullAppGold,
+          themeId: String(appPrefs.themeId || ""),
+          bubbleStyle: String(appPrefs.bubbleStyle || ""),
+          wallCss: String(appPrefs.wallCss || ""),
+          updatedAt: Date.now()
+        };
+        fetch(base + "/vc_users/" + encodeURIComponent(ph) + "/vipSkin.json", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+      } catch (_e) {}
+    }
+    async function restoreVipSkinFromCloud(u, ph) {
+      try {
+        let sk = (u && u.vipSkin && typeof u.vipSkin === "object") ? u.vipSkin : null;
+        if (!sk && ph && ph.length >= 10) {
+          const base = (typeof FB_DB !== "undefined" && FB_DB) ? FB_DB : "https://vaultchatpro-default-rtdb.asia-southeast1.firebasedatabase.app";
+          const sr = await fetch(base + "/vc_users/" + encodeURIComponent(ph) + "/vipSkin.json?t=" + Date.now());
+          if (sr.ok) sk = await sr.json();
+        }
+        if (!sk || typeof sk !== "object") return false;
+        if (typeof appPrefs === "undefined" || !appPrefs) return false;
+        const skinName = String(sk.vipAppSkin || (sk.fullAppGold ? "gold" : ""));
+        if (skinName) {
+          appPrefs.vipAppSkin = skinName;
+          appPrefs.fullAppGold = (skinName === "gold");
+          if (skinName === "gold" || skinName === "platinum") {
+            localStorage.setItem("vc_disguise_mode", skinName);
+            if (window.VaultBridge && window.VaultBridge.setAppDisguise) {
+              try { window.VaultBridge.setAppDisguise(skinName); } catch (_e) {}
+            }
+          }
+        }
+        if (sk.themeId) appPrefs.themeId = String(sk.themeId);
+        if (sk.bubbleStyle) appPrefs.bubbleStyle = String(sk.bubbleStyle);
+        if (sk.wallCss) appPrefs.wallCss = String(sk.wallCss);
+        localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
+        if (typeof applyThemeAndWall === "function") applyThemeAndWall();
+        return !!skinName;
+      } catch (_e) { return false; }
+    }
+    function setActivePlanTier(planKey, customExpiryMs, skipCloud) {
       const info = VC_PLANS[planKey];
       if (!info) return;
       localStorage.setItem("vc_plan_tier", planKey);
       if (info.rank >= 1) localStorage.setItem("vc_pro_unlocked", "1");
-      if (info.days > 0) {
-        localStorage.setItem("vc_plan_expiry", String(Date.now() + info.days * 86400000));
+      let expMs = 0;
+      if (planKey === "lifetime" || info.days <= 0) {
+        expMs = 0;
+      } else if (typeof customExpiryMs === "number" && customExpiryMs > 0) {
+        expMs = customExpiryMs;
       } else {
-        localStorage.setItem("vc_plan_expiry", "0");
+        expMs = Date.now() + info.days * 86400000;
       }
+      localStorage.setItem("vc_plan_expiry", String(expMs));
+      if (!skipCloud) {
+        const keyCode = localStorage.getItem("vc_active_vip_key") || "";
+        saveVipPlanToCloud(planKey, expMs, keyCode);
+      }
+    }
+    async function restoreVipPlanFromCloud(u, ph) {
+      try {
+        const base = (typeof FB_DB !== "undefined" && FB_DB) ? FB_DB : "https://vaultchatpro-default-rtdb.asia-southeast1.firebasedatabase.app";
+        const myVid = (u && u.vaultId) ? String(u.vaultId).toUpperCase() : "";
+        let vip = (u && u.vip && typeof u.vip === "object") ? u.vip : null;
+
+        // Path A: Direct cloud VIP record on /vc_users/{ph}/vip
+        if (vip && vip.planKey && VC_PLANS[vip.planKey] && vip.planKey !== "free") {
+          const pk = vip.planKey;
+          const exp = Number(vip.planExpiry || 0);
+          const notExpired = (pk === "lifetime") || (exp === 0) || (Date.now() < exp);
+          if (notExpired) {
+            let revoked = false;
+            if (vip.activeVipKey && /^VC-(G30|G90|P90|VIP)-/.test(vip.activeVipKey)) {
+              try {
+                const kr = await fetch(base + "/vc_admin/vip_keys/" + encodeURIComponent(vip.activeVipKey) + ".json?t=" + Date.now());
+                if (kr.ok) {
+                  const kd = await kr.json();
+                  if (kd && kd.status === "revoked") revoked = true;
+                }
+              } catch (_e) {}
+            }
+            if (!revoked) {
+              if (vip.activeVipKey) localStorage.setItem("vc_active_vip_key", String(vip.activeVipKey));
+              setActivePlanTier(pk, exp, true);
+              return pk;
+            }
+          }
+        }
+
+        // Path A2: Admin-assigned plan on /vc_admin/users/{myVid}
+        if (myVid) {
+          try {
+            const ar = await fetch(base + "/vc_admin/users/" + encodeURIComponent(myVid) + ".json?t=" + Date.now());
+            if (ar.ok) {
+              const aRec = await ar.json();
+              if (aRec && aRec.planKey && VC_PLANS[aRec.planKey] && aRec.planKey !== "free") {
+                const pk = aRec.planKey;
+                const info = VC_PLANS[pk];
+                const actTs = Number(aRec.updatedAt || aRec.createdAt || 0);
+                let expMs = Number(aRec.planExpiry || 0);
+                if (!expMs && pk !== "lifetime" && info.days > 0 && actTs > 0) expMs = actTs + info.days * 86400000;
+                const notExpired = (pk === "lifetime") || (expMs === 0) || (Date.now() < expMs);
+                if (notExpired) {
+                  setActivePlanTier(pk, expMs, true);
+                  saveVipPlanToCloud(pk, expMs, localStorage.getItem("vc_active_vip_key") || "");
+                  return pk;
+                }
+              }
+            }
+          } catch (_e) {}
+        }
+
+        // Path B: Legacy recovery — match previously used single-use key by Vault ID
+        if (myVid) {
+          const r = await fetch(base + "/vc_admin/vip_keys.json?t=" + Date.now());
+          if (r.ok) {
+            const all = await r.json();
+            if (all && typeof all === "object") {
+              let best = null;
+              for (const k of Object.keys(all)) {
+                const rec = all[k];
+                if (!rec || rec.status !== "used") continue;
+                if (!rec.usedByVaultId || String(rec.usedByVaultId).toUpperCase() !== myVid) continue;
+                const pk = (rec.planKey && VC_PLANS[rec.planKey]) ? rec.planKey : "gold30";
+                const info = VC_PLANS[pk];
+                const usedAt = Number(rec.usedAt || 0);
+                const expMs = (pk === "lifetime" || info.days <= 0) ? 0 : (usedAt > 0 ? usedAt + info.days * 86400000 : Date.now() + info.days * 86400000);
+                if (pk !== "lifetime" && expMs > 0 && Date.now() > expMs) continue;
+                if (!best || info.rank > VC_PLANS[best.planKey].rank || (info.rank === VC_PLANS[best.planKey].rank && expMs > best.expMs)) {
+                  best = { planKey: pk, expMs: expMs, keyCode: rec.key || k };
+                }
+              }
+              if (best) {
+                localStorage.setItem("vc_active_vip_key", best.keyCode);
+                setActivePlanTier(best.planKey, best.expMs, true);
+                saveVipPlanToCloud(best.planKey, best.expMs, best.keyCode);
+                return best.planKey;
+              }
+            }
+          }
+        }
+      } catch (_e) {}
+      return "";
     }
     function openExternalPayUrl(url) {
       if (!url) return;
@@ -8897,6 +9334,7 @@
       else if (next === "carbon") appPrefs.bubbleStyle = "neon";
       else { appPrefs.bubbleStyle = "classic"; if (window.VaultBridge && window.VaultBridge.setAppDisguise) try { window.VaultBridge.setAppDisguise("default"); } catch(_e){} }
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
+      if (typeof saveVipSkinToCloud === "function") saveVipSkinToCloud();
       if (typeof applyThemeAndWall === "function") applyThemeAndWall();
       showToast(next ? toastMsg : "Normal Theme wapas lag gaya!");
       openSubPage(currentSubPage || "vip_power", false);
@@ -8906,6 +9344,7 @@
         appPrefs.vipAppSkin = forceState ? "gold" : "";
         appPrefs.fullAppGold = forceState;
         localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
+        if (typeof saveVipSkinToCloud === "function") saveVipSkinToCloud();
         if (typeof applyThemeAndWall === "function") applyThemeAndWall();
         return;
       }
@@ -9261,13 +9700,16 @@
       _chatPinCb = cb;
       const t = document.getElementById("chatLockTitle"); if (t) t.textContent = title || "🔐 Enter PIN";
       const s = document.getElementById("chatLockSub"); if (s) s.textContent = sub || "Enter PIN to continue";
+      const okBtn = document.getElementById("chatLockOkBtn");
+      if (okBtn) okBtn.textContent = (title && title.toLowerCase().includes("set")) ? "Lock Chat" : (title && title.toLowerCase().includes("create") ? "Save PIN" : "Unlock");
       const inp = document.getElementById("chatLockPinInp"); if (inp) inp.value = "";
       openModal("chatLockModal");
-      setTimeout(() => { if (inp) inp.focus(); }, 120);
+      setTimeout(() => { if (inp) inp.focus(); }, 150);
     }
     function submitChatLockPin() {
       const inp = document.getElementById("chatLockPinInp");
       const val = inp ? inp.value.trim() : "";
+      if (inp) inp.blur();
       closeModal("chatLockModal");
       if (typeof _chatPinCb === "function") {
         const fn = _chatPinCb; _chatPinCb = null; fn(val);
@@ -9525,10 +9967,10 @@
       applyPureGoldTheme("gold_royal", "linear-gradient(145deg, #fde047, #b45309)", "#1c1408");
       openSubPage("chat", true);
     }
-    function exportVaultChatBackup() {
+    function exportKavachlyBackup() {
       try {
         const payload = {
-          app: "VaultChat Pro Gold VIP Backup",
+          app: "Kavachly Gold VIP Backup",
           exportedAt: new Date().toISOString(),
           user: vUser ? { name: vUser.name, vaultId: vUser.vaultId, phone: vUser.phone || "" } : null,
           contacts: contacts || [],
@@ -9675,7 +10117,7 @@
     function activateProWithPoints() {
       const st = getReferralState();
       if (st.points >= 200) {
-        redeemReferralReward("pro_1m", 200, "1 Month VaultChat Pro Pass");
+        redeemReferralReward("pro_1m", 200, "1 Month Kavachly Pass");
         localStorage.setItem("vc_pro_unlocked", "1");
         switchEmojiDrawer("stickers");
       } else {
@@ -9696,7 +10138,7 @@
       if (pk.unlockType === "pro") {
         const st = getReferralState();
         if (st.points >= 200) {
-          if (confirm("👑 '" + pk.name + "' requires VaultChat Premium!\n\nYou have " + st.points + " VaultPoints. Unlock 1-Month Pro Pass for 200 Pts now?")) {
+          if (confirm("👑 '" + pk.name + "' requires Kavachly Premium!\n\nYou have " + st.points + " VaultPoints. Unlock 1-Month Pro Pass for 200 Pts now?")) {
             activateProWithPoints();
           }
         } else {
@@ -10105,10 +10547,10 @@
       const st = getReferralState();
       const link = getReferralLink();
       const myName = vUser ? vUser.name : "Your friend";
-      const myId = vUser ? vUser.vaultId : "VaultChat";
+      const myId = vUser ? vUser.vaultId : "Kavachly";
       const greet = friendName ? ("Hi " + friendName + "! ") : "";
-      const msg = greet + myName + " invited you to VaultChat Pro (AES-256 Encrypted Private Messenger).\n\nJoin with my Referral Code: " + st.code + " (Get +50 Bonus VaultPoints!)\nVault ID: " + myId + "\nLink: " + link;
-      nativeShare("Join VaultChat Pro", msg);
+      const msg = greet + myName + " invited you to Kavachly (AES-256 Encrypted Private Messenger).\n\nJoin with my Referral Code: " + st.code + " (Get +50 Bonus VaultPoints!)\nVault ID: " + myId + "\nLink: " + link;
+      nativeShare("Join Kavachly", msg);
     }
     function copyReferralLink() {
       nativeCopy("Referral Link", getReferralLink(), "Referral link copied!");
@@ -10118,8 +10560,8 @@
       const myName = vUser ? vUser.name : "User";
       const myId = vUser ? vUser.vaultId : "";
       const uname = vUser ? (vUser.uname || "") : "";
-      const msg = "Connect with " + myName + " on VaultChat Pro!\nVault ID: " + myId + (uname ? ("\nUsername: " + uname) : "") + "\nReferral Code: " + st.code + "\nInvite Link: " + getReferralLink();
-      nativeShare("VaultChat Profile", msg);
+      const msg = "Connect with " + myName + " on Kavachly!\nVault ID: " + myId + (uname ? ("\nUsername: " + uname) : "") + "\nReferral Code: " + st.code + "\nInvite Link: " + getReferralLink();
+      nativeShare("Kavachlyfile", msg);
     }
     function claimFriendReferralCode() {
       const inp = document.getElementById("inpClaimRefCode");
@@ -10166,11 +10608,11 @@
       showToast(label + " unlocked! 🎉");
     }
     function shareBrowserPage() {
-      const txt = "VaultChat Pro Privacy Policy & FAQ — End-to-End AES-256 Encrypted Messaging\n" + getReferralLink();
-      nativeShare("VaultChat Pro Privacy Policy", txt);
+      const txt = "Kavachly Privacy Policy & FAQ — End-to-End AES-256 Encrypted Messaging\n" + getReferralLink();
+      nativeShare("Kavachly Privacy Policy", txt);
     }
     function openBrowserExternal() {
-      const html = "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'><title>VaultChat Privacy Policy</title><style>body{font-family:sans-serif;padding:18px;line-height:1.6;max-width:740px;margin:auto;}h2{color:#1e293b;}a{color:#2aabee;}</style></head><body>" + document.getElementById("brBody").innerHTML + "</body></html>";
+      const html = "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'><title>Kavachly Privacy Policy</title><style>body{font-family:sans-serif;padding:18px;line-height:1.6;max-width:740px;margin:auto;}h2{color:#1e293b;}a{color:#2aabee;}</style></head><body>" + document.getElementById("brBody").innerHTML + "</body></html>";
       const blob = new Blob([html], { type: "text/html" });
       const url = URL.createObjectURL(blob);
       window.open(url, "_blank");
@@ -10191,9 +10633,9 @@
       const titleEl = document.getElementById("brTitle");
 
       if (tab === "home") {
-        titleEl.textContent = isHi ? "VaultChat प्राइवेसी पॉलिसी" : "VaultChat Privacy Policy";
+        titleEl.textContent = isHi ? "Kavachly प्राइवेसी पॉलिसी" : "Kavachly Privacy Policy";
         const secs = isHi ? [
-          ["1. परिचय (Introduction)", "यह प्राइवेसी पॉलिसी बताती है कि VaultChat Pro आपकी जानकारी को कैसे सुरक्षित रखता है।<br/>• 1.1 मुख्य सिद्धांत: हम आपके चैट या कॉन्टैक्ट्स का इस्तेमाल विज्ञापन दिखाने के लिए कभी नहीं करते।<br/>• 1.2 सेवा की शर्तें: ऐप का उपयोग सुरक्षित और निजी संवाद के लिए किया जाता है।<br/>• 1.3 विषय सूची: नीचे दिए गए 15 सेक्शन में डेटा सुरक्षा, एन्क्रिप्शन, अनुमतियां और आपके अधिकार शामिल हैं।"],
+          ["1. परिचय (Introduction)", "यह प्राइवेसी पॉलिसी बताती है कि Kavachly आपकी जानकारी को कैसे सुरक्षित रखता है।<br/>• 1.1 मुख्य सिद्धांत: हम आपके चैट या कॉन्टैक्ट्स का इस्तेमाल विज्ञापन दिखाने के लिए कभी नहीं करते।<br/>• 1.2 सेवा की शर्तें: ऐप का उपयोग सुरक्षित और निजी संवाद के लिए किया जाता है।<br/>• 1.3 विषय सूची: नीचे दिए गए 15 सेक्शन में डेटा सुरक्षा, एन्क्रिप्शन, अनुमतियां और आपके अधिकार शामिल हैं।"],
           ["2. डेटा प्रोसेसिंग का कानूनी आधार", "हम केवल ऐप की ज़रूरी सेवाएं (जैसे एन्क्रिप्टेड मैसेज डिलीवरी और अकाउंट लॉगिन) देने के लिए न्यूनतम डेटा प्रोसेस करते हैं।"],
           ["3. हम कौन सा डेटा इकट्ठा करते हैं", "• 3.1 अकाउंट डेटा: आपका डिस्प्ले नाम, मोबाइल नंबर और Vault ID।<br/>• 3.2 चैट्स और मीडिया: सभी संदेश आपके डिवाइस पर AES-256-GCM से एन्क्रिप्ट होकर जाते हैं; सर्वर केवल एन्क्रिप्टेड सिफरटेक्स्ट देखता है।"],
           ["4. हम आपके डेटा को सुरक्षित कैसे रखते हैं", "हर चैट रूम में अलग शेयर्ड सीक्रेट की, PBKDF2-HMAC-SHA256 की-डेरिवेशन, डिवाइस रूट/डीबगर जांच, और चैट व कॉल के दौरान स्क्रीनशॉट ब्लॉक (FLAG_SECURE) सक्रिय रहता है।"],
@@ -10209,7 +10651,7 @@
           ["14. प्राइवेसी पॉलिसी में बदलाव", "किसी भी अपडेट की सूचना ऐप के अंदर नोटिफिकेशन और इस पेज पर दी जाएगी।"],
           ["15. संपर्क और सहायता", "प्राइवेसी या सुरक्षा से जुड़े किसी भी सवाल के लिए हमें Nsvaultsuport@gmail.com पर ईमेल करें।"]
         ] : [
-          ["1. Introduction", "This Privacy Policy sets out how VaultChat Pro protects and processes your data.<br/>• 1.1 Privacy Principles: We never use your chats or contact lists to show ads. We only store the minimum encrypted data needed to run a secure messenger.<br/>• 1.2 Terms of Service: This Privacy Policy forms part of our Terms of Service.<br/>• 1.3 Table of Contents: Sections 1 to 15 below explain data collection, AES-256-GCM encryption, permissions, retention, and your rights.<br/>• 1.4 Data Controller: VaultChat Pro Security Team."],
+          ["1. Introduction", "This Privacy Policy sets out how Kavachly protects and processes your data.<br/>• 1.1 Privacy Principles: We never use your chats or contact lists to show ads. We only store the minimum encrypted data needed to run a secure messenger.<br/>• 1.2 Terms of Service: This Privacy Policy forms part of our Terms of Service.<br/>• 1.3 Table of Contents: Sections 1 to 15 below explain data collection, AES-256-GCM encryption, permissions, retention, and your rights.<br/>• 1.4 Data Controller: Kavachly Security Team."],
           ["2. Legal Ground for Processing Your Personal Data", "We process your personal data strictly on the ground that such processing is necessary to deliver end-to-end encrypted messaging and device sync services you request."],
           ["3. What Personal Data We Collect", "• 3.1 Basic Account Data: Display name, mobile number, optional username, and Vault ID.<br/>• 3.2 Encrypted Messages & Media: All text, photos, files, location, and voice notes are encrypted on-device with AES-256-GCM before leaving your phone."],
           ["4. How We Keep Your Personal Data Safe", "Every chat uses PBKDF2-HMAC-SHA256 key derivation + AES-256-GCM. Active chat rooms, voice calls, and video calls are protected by Android FLAG_SECURE screenshot blocking."],
@@ -10221,7 +10663,7 @@
           ["10. Data Retention & Self-Destruct Policy", "You can configure disappearing message timers (1m, 1h, 24h) and account inactivity self-destruct (1 to 24 months). 5 wrong Vault PIN attempts trigger automatic local vault wipe."],
           ["11. Your Rights Regarding Your Personal Data", "You have the right to access, edit, export, or delete your account, synced contacts, cached media, and payment/shipping info at any time."],
           ["12. Secure Transport & Cross-Border Transfers", "All network traffic uses HTTPS/TLS only (cleartext traffic disabled)."],
-          ["13. Children's Privacy", "VaultChat Pro is not intended for children under the age of 13 without parental consent."],
+          ["13. Children's Privacy", "Kavachly is not intended for children under the age of 13 without parental consent."],
           ["14. Changes to This Privacy Policy", "We may update this Privacy Policy as we add new security features; the latest version is always accessible here."],
           ["15. Contact & Support Information", "For privacy inquiries, data deletion requests, or security support, contact Nsvaultsuport@gmail.com."]
         ];
@@ -10233,9 +10675,9 @@
             </div>
           `).join("");
       } else if (tab === "faq") {
-        titleEl.textContent = isHi ? "VaultChat सामान्य प्रश्न (FAQ)" : "VaultChat FAQ";
+        titleEl.textContent = isHi ? "Kavachly सामान्य प्रश्न (FAQ)" : "Kavachly FAQ";
         const faqs = [
-          { cat: "General", q: "What is VaultChat Pro?", a: "VaultChat Pro is an AES-256-GCM end-to-end encrypted private messenger with PIN lock, screenshot protection in chats/calls, and 23 Indian languages." },
+          { cat: "General", q: "What is Kavachly?", a: "Kavachly is an AES-256-GCM end-to-end encrypted private messenger with PIN lock, screenshot protection in chats/calls, and 23 Indian languages." },
           { cat: "General", q: "How is it different from regular messengers?", a: "Your secret key stays on your device, screenshots are blocked inside chats and calls, and 5 wrong PIN attempts auto-wipe local data." },
           { cat: "Security", q: "How do you encrypt data?", a: "Every message, photo, file, and voice note is encrypted on-device using PBKDF2-HMAC-SHA256 and AES-256-GCM before upload." },
           { cat: "Security", q: "How does 2-Step Verification work?", a: "You can enable a cloud 2FA password and Vault PIN lock inside Settings → Privacy and Security." },
@@ -10243,7 +10685,7 @@
           { cat: "Your Account", q: "How do I link my laptop?", a: "Open Settings → Devices → Link Desktop Device and scan the QR code on VaultChat_Web_Desktop.html." }
         ];
         box.innerHTML = `<h2 style="margin:0 0 10px;font-size:20px;">${titleEl.textContent}</h2>
-          <div style="background:var(--accent-soft);padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:14px;">This FAQ provides answers to common questions about VaultChat Pro security, chats, and account settings.</div>` +
+          <div style="background:var(--accent-soft);padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:14px;">This FAQ provides answers to common questions about Kavachly security, chats, and account settings.</div>` +
           faqs.map((f, i) => `
             <div style="margin-bottom:10px;border:1px solid var(--border);border-radius:12px;overflow:hidden;">
               <div onclick="const d=document.getElementById('faqA${i}');d.style.display=d.style.display==='block'?'none':'block';" style="padding:11px 12px;font-weight:700;color:var(--accent);cursor:pointer;display:flex;justify-content:space-between;">
@@ -10253,11 +10695,11 @@
             </div>
           `).join("");
       } else {
-        titleEl.textContent = isHi ? "VaultChat ऐप्स" : "VaultChat Applications";
+        titleEl.textContent = isHi ? "Kavachly ऐप्स" : "Kavachly Applications";
         box.innerHTML = `
-          <div style="text-align:center;margin-bottom:16px;"><div style="font-size:52px;">🛡️</div><h2 style="margin:6px 0;">VaultChat Applications</h2><div style="font-size:13px;color:var(--muted);">End-to-End Encrypted across Mobile &amp; Desktop</div></div>
-          <div style="margin-bottom:14px;"><b>Mobile apps</b><div style="color:var(--accent);margin-top:6px;">🤖 VaultChat Pro for Android (APK)</div></div>
-          <div style="margin-bottom:14px;"><b>Desktop &amp; Web apps</b><div style="color:var(--accent);margin-top:6px;">💻 VaultChat Web Desktop (QR Paired)</div></div>
+          <div style="text-align:center;margin-bottom:16px;"><div style="font-size:52px;">🛡️</div><h2 style="margin:6px 0;">Kavachly Applications</h2><div style="font-size:13px;color:var(--muted);">End-to-End Encrypted across Mobile &amp; Desktop</div></div>
+          <div style="margin-bottom:14px;"><b>Mobile apps</b><div style="color:var(--accent);margin-top:6px;">🤖 Kavachly for Android (APK)</div></div>
+          <div style="margin-bottom:14px;"><b>Desktop &amp; Web apps</b><div style="color:var(--accent);margin-top:6px;">💻 Kavachly Web Desktop (QR Paired)</div></div>
           <div><b>Security Engine</b><div style="font-size:13px;color:var(--muted);margin-top:4px;">On-device AES-256-GCM • FLAG_SECURE • Zero Ad Tracking • 23 Indian Languages</div></div>
         `;
       }
@@ -10265,11 +10707,11 @@
     function getFeatureChannelPosts() {
       const custom = JSON.parse(localStorage.getItem("vc_feat_posts") || "[]");
       const defaults = [
-        { ico: "👋", title: "Welcome Messages", bg: "linear-gradient(135deg,#0ea5e9,#2563eb)", desc: "Group and channel owners can create messages to greet new members and give them extra info.", views: "13.6M", time: "3:41 AM", author: "VaultChat Team" },
-        { ico: "🎛️", title: "Buttons Inside Messages", bg: "linear-gradient(135deg,#ec4899,#8b5cf6)", desc: "Admins and bots can place interactive quick buttons inside messages for instant actions.", views: "8.3M", time: "10:17 PM", author: "VaultChat Team" },
+        { ico: "👋", title: "Welcome Messages", bg: "linear-gradient(135deg,#0ea5e9,#2563eb)", desc: "Group and channel owners can create messages to greet new members and give them extra info.", views: "13.6M", time: "3:41 AM", author: "Kavachly Team" },
+        { ico: "🎛️", title: "Buttons Inside Messages", bg: "linear-gradient(135deg,#ec4899,#8b5cf6)", desc: "Admins and bots can place interactive quick buttons inside messages for instant actions.", views: "8.3M", time: "10:17 PM", author: "Kavachly Team" },
         { ico: "🔒", title: "AES-256-GCM E2EE", bg: "linear-gradient(135deg,#10b981,#059669)", desc: "Every message, photo, file, and call stays end-to-end encrypted with screenshot blocking.", views: "11.2M", time: "Yesterday", author: "Security" },
-        { ico: "💻", title: "QR Laptop Pairing", bg: "linear-gradient(135deg,#f59e0b,#d97706)", desc: "Scan a QR code from Devices to link VaultChat Web on your laptop in seconds.", views: "9.4M", time: "Yesterday", author: "VaultChat Team" },
-        { ico: "🇮🇳", title: "23 Indian Languages", bg: "linear-gradient(135deg,#6366f1,#4f46e5)", desc: "Run the entire app and Auto Support Bot purely in Hindi, English, Urdu, Bengali, Marathi & more.", views: "7.8M", time: "2d ago", author: "VaultChat Team" },
+        { ico: "💻", title: "QR Laptop Pairing", bg: "linear-gradient(135deg,#f59e0b,#d97706)", desc: "Scan a QR code from Devices to link Kavachly Web on your laptop in seconds.", views: "9.4M", time: "Yesterday", author: "Kavachly Team" },
+        { ico: "🇮🇳", title: "23 Indian Languages", bg: "linear-gradient(135deg,#6366f1,#4f46e5)", desc: "Run the entire app and Auto Support Bot purely in Hindi, English, Urdu, Bengali, Marathi & more.", views: "7.8M", time: "2d ago", author: "Kavachly Team" },
         { ico: "🎨", title: "Custom Themes & Stickers", bg: "linear-gradient(135deg,#14b8a6,#0d9488)", desc: "Build your own color theme and send 140+ animated stickers and 300+ emojis.", views: "6.5M", time: "3d ago", author: "Design Team" }
       ];
       return [...custom, ...defaults];
@@ -10278,7 +10720,7 @@
       appPrefs.featJoined = !(appPrefs.featJoined !== false);
       localStorage.setItem("vc_prefs", JSON.stringify(appPrefs));
       openSubPage("features_channel", false);
-      showToast(appPrefs.featJoined ? "Joined VaultChat Features ✓" : "Left channel");
+      showToast(appPrefs.featJoined ? "Joined Kavachly Features ✓" : "Left channel");
     }
     function toggleFeatMute() {
       appPrefs.featMuted = !appPrefs.featMuted;
@@ -10286,8 +10728,8 @@
       openSubPage("features_channel", false);
     }
     function shareFeatureChannel() {
-      const link = getSrv() + "?page=join&ref=" + encodeURIComponent(getReferralState().code) + "&ch=VaultChatTips";
-      nativeShare("VaultChat Features", "Check out VaultChat Features & Privacy Messenger: " + link);
+      const link = getSrv() + "?page=join&ref=" + encodeURIComponent(getReferralState().code) + "&ch=KavachlyTips";
+      nativeShare("Kavachly Features", "Check out Kavachly Features & Privacy Messenger: " + link);
     }
     function publishFeaturePost() {
       const title = (document.getElementById("featPostTitle").value || "").trim();
@@ -10589,7 +11031,7 @@
           await fetch(`${FB_DB}/vc_rooms/${targetRoom}/msgs.json`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ senderId: vUser.vaultId, cipher, ts, expireAt: 0 })
+            body: JSON.stringify({ senderId: vUser.vaultId, senderPhone: String(vUser.phone || "").replace(/\D/g, "").slice(-10), cipher, ts, expireAt: 0 })
           });
         }
         showToast("↪️ Forwarded to " + target.name);
@@ -10875,13 +11317,13 @@
       const exists = contacts.find(c => c.vaultId === "VC-OFFICIAL");
       if (!exists) {
         contacts.unshift({
-          name: "VaultChat Pro ✓",
+          name: "Kavachly ✓",
           vaultId: "VC-OFFICIAL",
-          secret: "OFFICIAL_WELCOME_VAULTCHAT",
+          secret: "OFFICIAL_WELCOME_KAVACHLY",
           pinned: true,
           unread: 1,
           isOfficial: true,
-          lastMsg: "🛡️ VaultChat Pro में आपका स्वागत है! आपकी प्राइवेसी, सुरक्षा और VIP फीचर्स की पूरी जानकारी..."
+          lastMsg: "🛡️ Kavachly में आपका स्वागत है! आपकी प्राइवेसी, सुरक्षा और VIP फीचर्स की पूरी जानकारी..."
         });
         localStorage.setItem("vc_contacts", JSON.stringify(contacts));
       }
@@ -10892,7 +11334,7 @@
       const refCode = (typeof getReferralState === "function") ? getReferralState().code : "REF-VC";
       return `
         <div style="font-size:14px;line-height:1.55;">
-          <div style="font-weight:900;font-size:16px;color:var(--accent);margin-bottom:6px;">🛡️ VaultChat Pro में आपका स्वागत है, ${String(nm).replace(/</g,"&lt;")}!</div>
+          <div style="font-weight:900;font-size:16px;color:var(--accent);margin-bottom:6px;">🛡️ Kavachly में आपका स्वागत है, ${String(nm).replace(/</g,"&lt;")}!</div>
           <p style="margin:0 0 8px;">आपका सुरक्षित और एन्क्रिप्टेड अकाउंट सफलतापूर्वक बन गया है। आपका यूनिक <b>Vault ID: ${vid}</b> और रेफरल कोड <b>${refCode}</b> है।</p>
           <p style="margin:0 0 8px;"><b>🔐 1. मिलिट्री-ग्रेड End-to-End एन्क्रिप्शन:</b><br/>आपके हर मैसेज, फ़ोटो, वॉइस नोट, फ़ाइल और लोकेशन को भेजने से पहले आपके ही फ़ोन पर <b>AES-256-GCM</b> और <b>ECDH P-256</b> से लॉक किया जाता है। हमारे सर्वर पर भी सिर्फ़ एन्क्रिप्टेड डेटा जाता है—कोई विज्ञापन नहीं, कोई डेटा ट्रैकिंग नहीं।</p>
           <p style="margin:0 0 8px;"><b>👁️ 2. Face &amp; Eye Scan + Fingerprint + PIN सुरक्षा:</b><br/>ज़्यादा प्राइवेसी के लिए आप <b>Settings → Privacy &amp; Security</b> में जाकर <b>Face &amp; Eye Scan Lock</b> और <b>Extra Privacy Lock</b> चालू कर सकते हैं। चैट और कॉल के दौरान स्क्रीनशॉट अपने आप ब्लॉक (FLAG_SECURE) रहते हैं, और 5 बार गलत PIN डालने पर लोकल डेटा ऑटो-वाइप हो जाता है।</p>
@@ -11134,11 +11576,11 @@
     }
     function inviteFriendWhatsAppVip() {
       const st = getReferralState();
-      const txt = "🔐 Try VaultChat Pro — Private Encrypted Messenger with Dual PIN, Intruder Selfie & 24h Status! Download free: https://shab98446-tech.github.io/Vaultchatpro/ (Use my code: " + st.code + ")";
+      const txt = "🔐 Try Kavachly — Private Encrypted Messenger with Dual PIN, Intruder Selfie & 24h Status! Download free: https://shab98446-tech.github.io/Vaultchat-v2/ (Use my code: " + st.code + ")";
       if (window.VaultBridge && window.VaultBridge.shareText) {
-        window.VaultBridge.shareText("Invite to VaultChat Pro", txt);
+        window.VaultBridge.shareText("Invite to Kavachly", txt);
       } else if (navigator.share) {
-        navigator.share({ title: "VaultChat Pro", text: txt }).catch(() => {});
+        navigator.share({ title: "Kavachly", text: txt }).catch(() => {});
       }
       const next = Number(localStorage.getItem("vc_vip_wa_invites") || "0") + 1;
       localStorage.setItem("vc_vip_wa_invites", String(next));
@@ -11165,6 +11607,14 @@
         }
         fetchEncryptedMsgs();
       }
+    }
+    function isMyMessage(m, myPh10) {
+      if (!m) return false;
+      if (m.senderId && vUser && vUser.vaultId && m.senderId === vUser.vaultId) return true;
+      const sPh = String(m.senderPhone || "").replace(/\D/g, "").slice(-10);
+      const myPh = String(myPh10 || (vUser && vUser.phone) || "").replace(/\D/g, "").slice(-10);
+      if (sPh && myPh && sPh.length === 10 && sPh === myPh) return true;
+      return false;
     }
     async function fetchEncryptedMsgs() {
       if (!activePeer || !vUser) return;
@@ -11219,7 +11669,7 @@
         const msgList = allRoomMsgs
           .filter(m => !delSet.has(m.id) && !(Number(m.expireAt || 0) > 0 && now > Number(m.expireAt)))
           .sort((a, b) => Number(a.ts || 0) - Number(b.ts || 0));
-        const hasPeerMsg = msgList.some(m => m.senderId !== vUser.vaultId);
+        const hasPeerMsg = msgList.some(m => !isMyMessage(m, myPh10));
         if (readKey && hasPeerMsg && !appPrefs.ghostMode) {
           fetch(`${FB_DB}/vc_rooms/${roomId}/read/${readKey}.json`, {
             method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(now)
@@ -11244,30 +11694,36 @@
         if (!activePeer || getRoomId(vUser.vaultId, activePeer.vaultId) !== roomId || myFetchSeq !== activeFetchSeq) return;
         const box = document.getElementById("msgsBox");
         if (!d || !Array.isArray(d.messages)) return;
-        if (!d.messages.length) {
-          box.innerHTML = `<div class="empty-greet" onclick="sendGreetingHello()"><div style="font-size:38px;">🐰</div><div style="font-weight:700;margin-top:6px;">${t("empty_greet_title")}</div><div style="font-size:12px;opacity:0.85;margin-top:4px;">${t("empty_greet_sub")}</div></div>`;
-          return;
-        }
-        const subEl = document.getElementById("roomSub");
-        if (subEl) {
+        const statusTargets = [
+          document.getElementById("roomStatusLine"),
+          document.getElementById("roomSub"),
+          document.getElementById("ppStatus")
+        ].filter(Boolean);
+        if (statusTargets.length) {
           const fakeLabels = {
             hidden: "last seen hidden",
             long_ago: "last seen a long time ago",
             busy: "at work",
             meeting: "in a meeting"
           };
+          let statusTxt = "offline • 🔒 AES-256";
           if (peerPresMode && fakeLabels[peerPresMode]) {
-            subEl.textContent = fakeLabels[peerPresMode] + " • 🔒 AES-256";
+            statusTxt = fakeLabels[peerPresMode] + " • 🔒 AES-256";
           } else if (d.peerLastSeen && (Date.now() - Number(d.peerLastSeen)) < 25000) {
-            subEl.textContent = "online • 🔒 AES-256";
-          } else if (d.peerLastSeen) {
+            statusTxt = "online • 🔒 AES-256";
+          } else if (d.peerLastSeen && Number(d.peerLastSeen) > 0) {
             const lsD = new Date(Number(d.peerLastSeen));
             const isToday = lsD.toDateString() === new Date().toDateString();
             const lsStr = isToday
               ? ("last seen today at " + lsD.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))
               : ("last seen " + lsD.toLocaleDateString([], { month: "short", day: "numeric" }) + " at " + lsD.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
-            subEl.textContent = lsStr + " • 🔒 AES-256";
+            statusTxt = lsStr + " • 🔒 AES-256";
           }
+          statusTargets.forEach(el => { el.textContent = statusTxt; });
+        }
+        if (!d.messages.length) {
+          box.innerHTML = `<div class="empty-greet" onclick="sendGreetingHello()"><div style="font-size:38px;">🐰</div><div style="font-weight:700;margin-top:6px;">${t("empty_greet_title")}</div><div style="font-size:12px;opacity:0.85;margin-top:4px;">${t("empty_greet_sub")}</div></div>`;
+          return;
         }
         const wasNearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 140;
         const prevCnt = lastRoomMsgCount[roomId] || 0;
@@ -11288,7 +11744,7 @@
         if (datePills.length) lastDateKey = datePills[datePills.length - 1].getAttribute("data-dkey") || "";
 
         for (const m of d.messages) {
-          const isMe = m.senderId === vUser.vaultId;
+          const isMe = isMyMessage(m, myPh10);
           const isReadByPeer = d.peerReadTs && Number(m.ts || 0) <= Number(d.peerReadTs);
           const existingRow = !qFilter ? box.querySelector(`.msg-row[data-msgid="${m.id}"]`) : null;
           if (existingRow) {
@@ -11328,7 +11784,7 @@
           if (dKey !== lastDateKey) {
             lastDateKey = dKey;
             const dayLbl = mDateObj.toLocaleDateString([], { month: "long", day: "numeric" });
-            box.insertAdjacentHTML("beforeend", `<div class="vc-date-pill" data-dkey="${dKey}" style="text-align:center;margin:6px 0;"><span style="background:rgba(15,23,42,0.28);color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;">${dayLbl}</span></div>`);
+            box.insertAdjacentHTML("beforeend", `<div class="vc-date-pill" data-dkey="${dKey}" style="text-align:center;margin:4px 0;"><span style="background:rgba(15,23,42,0.28);color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;">${dayLbl}</span></div>`);
           }
 
           let html = raw, plainForReply = "Media";
@@ -11351,7 +11807,8 @@
               const capStr = obj.cap ? String(obj.cap) : "";
               const safeCapAttr = capStr.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
               const capHtml = capStr ? `<div style="padding:5px 7px 2px;font-size:13px;">${capStr.replace(/</g,"&lt;")}</div>` : "";
-              html = qHtml + `<div class="tg-media-wrap" onclick="event.stopPropagation();openMediaViewer(this)" data-src="${obj.v}" data-cap="${safeCapAttr}" data-sender="${isMe ? 'You' : (activePeer ? String(activePeer.name||'').replace(/"/g,'&quot;') : 'Contact')}" data-time="${mDateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}" style="cursor:pointer;"><img src="${obj.v}" onload="pinRoomScrollIfNeeded()" draggable="false" oncontextmenu="return false;" style="max-width:100%;max-height:300px;object-fit:cover;display:block;"/></div>` + capHtml;
+              const _spImg = !!appPrefs.show18Plus;
+              html = qHtml + `<div class="tg-media-wrap${_spImg ? ' vc-spoiler-blur' : ''}" onclick="event.stopPropagation();if(this.classList.contains('vc-spoiler-blur')){revealSpoilerMedia(this);return;}openMediaViewer(this)" data-src="${obj.v}" data-cap="${safeCapAttr}" data-sender="${isMe ? 'You' : (activePeer ? String(activePeer.name||'').replace(/"/g,'&quot;') : 'Contact')}" data-time="${mDateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}" style="cursor:pointer;"><img src="${obj.v}" onload="pinRoomScrollIfNeeded()" draggable="false" oncontextmenu="return false;" style="max-width:100%;max-height:300px;object-fit:cover;display:block;"/>${_spImg ? '<div class="vc-spoiler-ov"><span class="vc-spoiler-pill">👁 Tap to view</span></div>' : ''}</div>` + capHtml;
               plainForReply = capStr ? ("📷 " + capStr) : "📷";
             }
             else if (obj.t === "vid" && obj.vo) {
@@ -11370,7 +11827,8 @@
               const mbTxt = obj.size ? ` (${(obj.size/(1024*1024)).toFixed(1)} MB)` : "";
               const capHtml = obj.cap ? `<div style="padding:5px 7px 2px;font-size:13px;">${String(obj.cap).replace(/</g,"&lt;")}</div>` : "";
               const vidSrc = String(obj.v || "") + (String(obj.v || "").includes("#") ? "" : "#t=0.1");
-              html = qHtml + `<div class="tg-media-wrap tg-vid-card" style="position:relative;min-width:220px;background:#0f172a;border-radius:12px;overflow:hidden;"><video playsinline preload="metadata" poster="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=" src="${vidSrc}" onloadedmetadata="pinRoomScrollIfNeeded()" onplay="var ov=this.parentElement.querySelector('.tg-vid-ov');if(ov)ov.style.display='none';this.controls=true;" style="width:100%;max-width:260px;max-height:260px;min-height:140px;object-fit:cover;display:block;background:#0f172a;"></video><div class="tg-vid-ov" onclick="event.stopPropagation();playInlineChatVid(this)" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(15,23,42,0.16),rgba(15,23,42,0.52));cursor:pointer;"><div style="width:50px;height:50px;border-radius:50%;background:rgba(0,0,0,0.62);backdrop-filter:blur(6px);border:1.5px solid rgba(255,255,255,0.45);display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;padding-left:3px;box-shadow:0 4px 14px rgba(0,0,0,0.35);">▶</div><div style="margin-top:6px;padding:2px 9px;border-radius:999px;background:rgba(0,0,0,0.55);color:#fff;font-size:11px;font-weight:700;">🎬 Video${mbTxt}</div></div></div>` + capHtml + `<div style="padding:3px 6px 2px;"><a href="${obj.v}" onclick="event.preventDefault();event.stopPropagation();saveMediaToGallery(this.getAttribute('href'),'vid',this.getAttribute('download'))" download="${String(obj.name||"VaultChat_Video.mp4").replace(/"/g,"")}" style="font-size:11px;font-weight:700;color:var(--accent);text-decoration:none;">💾 Save to Gallery${mbTxt}</a></div>`;
+              const _spVid = !!appPrefs.show18Plus;
+              html = qHtml + `<div class="tg-media-wrap tg-vid-card${_spVid ? ' vc-spoiler-blur' : ''}" style="position:relative;min-width:220px;background:#0f172a;border-radius:12px;overflow:hidden;">${_spVid ? '<div class="vc-spoiler-ov" onclick="event.stopPropagation();revealSpoilerMedia(this.parentElement)"><span class="vc-spoiler-pill">👁 Tap to view video</span></div>' : ''}<video playsinline preload="metadata" poster="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=" src="${vidSrc}" onloadedmetadata="pinRoomScrollIfNeeded()" onplay="var ov=this.parentElement.querySelector('.tg-vid-ov');if(ov)ov.style.display='none';this.controls=true;" style="width:100%;max-width:260px;max-height:260px;min-height:140px;object-fit:cover;display:block;background:#0f172a;"></video><div class="tg-vid-ov" onclick="event.stopPropagation();playInlineChatVid(this)" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(15,23,42,0.16),rgba(15,23,42,0.52));cursor:pointer;"><div style="width:50px;height:50px;border-radius:50%;background:rgba(0,0,0,0.62);backdrop-filter:blur(6px);border:1.5px solid rgba(255,255,255,0.45);display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;padding-left:3px;box-shadow:0 4px 14px rgba(0,0,0,0.35);">▶</div><div style="margin-top:6px;padding:2px 9px;border-radius:999px;background:rgba(0,0,0,0.55);color:#fff;font-size:11px;font-weight:700;">🎬 Video${mbTxt}</div></div></div>` + capHtml + `<div style="padding:3px 6px 2px;"><a href="${obj.v}" onclick="event.preventDefault();event.stopPropagation();saveMediaToGallery(this.getAttribute('href'),'vid',this.getAttribute('download'))" download="${String(obj.name||"VaultChat_Video.mp4").replace(/"/g,"")}" style="font-size:11px;font-weight:700;color:var(--accent);text-decoration:none;">💾 Save to Gallery${mbTxt}</a></div>`;
               plainForReply = "🎬 Video";
             }
             else if (obj.t === "aud") { html = qHtml + (obj.name ? `<div style="font-size:11px;font-weight:700;margin-bottom:3px;">🎵 ${obj.name}</div>` : "") + `<audio controls src="${obj.v}" style="max-width:210px;height:34px;"></audio>`; plainForReply = "🎙️"; }
@@ -11414,14 +11872,14 @@
         }
         if (prevCnt > 0 && d.messages.length > prevCnt) {
           const lastM = d.messages[d.messages.length - 1];
-          if (lastM && lastM.senderId !== vUser.vaultId && !activePeer.muted) {
+          if (lastM && !isMyMessage(lastM, myPh10) && !activePeer.muted) {
             if (appPrefs.nChatSound !== false) playVcSound("recv");
             if (appPrefs.nVib !== false) triggerVcVibrate([70]);
           }
         }
         const lastMsgObj = d.messages[d.messages.length - 1];
         if (lastMsgObj) {
-          activePeer.lastFromMe = (lastMsgObj.senderId === vUser.vaultId);
+          activePeer.lastFromMe = isMyMessage(lastMsgObj, myPh10);
           activePeer.lastRead = !!(d.peerReadTs && Number(lastMsgObj.ts || 0) <= Number(d.peerReadTs));
           activePeer.lastTs = Number(lastMsgObj.ts || activePeer.lastTs || Date.now());
           localStorage.setItem("vc_contacts", JSON.stringify(contacts));
@@ -11502,7 +11960,8 @@
             };
             contacts.unshift(c);
             changed = true;
-            if (isFromOther) {
+            const isOpenFirst = activePeer && activePeer.vaultId === c.vaultId;
+            if (isFromOther && !isOpenFirst) {
               notifyNew = true;
               showTopMsgBanner(c.name, "🔒 New encrypted message", c.vaultId);
             }
@@ -11563,7 +12022,7 @@
     routeApp();
   </script>
 
-  <!-- VaultChat Live Admin Sync: Broadcast, Maintenance & In-App Update -->
+  <!-- Kavachly Live Admin Sync: Broadcast, Maintenance & In-App Update -->
   <div id="vcBroadcastBanner" style="display:none;position:fixed;top:10px;left:12px;right:12px;z-index:99980;background:#1e293b;color:#fff;padding:10px 12px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.16);align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;line-height:1.35;">
     <span id="vcBroadcastText" style="flex:1;font-weight:600;"></span>
     <button type="button" onclick="vcDismissBroadcast()" style="border:none;background:rgba(255,255,255,0.2);color:#fff;width:24px;height:24px;border-radius:50%;font-size:13px;font-weight:800;cursor:pointer;flex-shrink:0;">✕</button>
@@ -11580,7 +12039,7 @@
     <div style="width:100%;max-width:340px;background:#0f172a;color:#fff;border:1px solid rgba(59,130,246,0.45);border-radius:20px;padding:22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.55);">
       <div style="font-size:42px;margin-bottom:8px;">🚀</div>
       <div style="font-size:19px;font-weight:800;margin-bottom:6px;">New Update Available!</div>
-      <div id="vcUpdateDesc" style="font-size:13.5px;color:#cbd5e1;line-height:1.45;margin-bottom:18px;">VaultChat Pro ka naya version aa gaya hai. Behtar speed aur naye features ke liye update karein.</div>
+      <div id="vcUpdateDesc" style="font-size:13.5px;color:#cbd5e1;line-height:1.45;margin-bottom:18px;">Kavachly ka naya version aa gaya hai. Behtar speed aur naye features ke liye update karein.</div>
       <button type="button" id="vcUpdateNowBtn" onclick="vcOpenUpdateUrl()" style="width:100%;border:none;background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff;padding:12px;border-radius:12px;font-size:14.5px;font-weight:800;cursor:pointer;margin-bottom:8px;">⬇ Update Now</button>
       <button type="button" onclick="document.getElementById('vcLiveUpdateModal').style.display='none'" style="width:100%;border:none;background:transparent;color:#94a3b8;padding:8px;font-size:13px;font-weight:600;cursor:pointer;">Later</button>
     </div>
@@ -11588,7 +12047,7 @@
 
   <script>
     (function() {
-      const VC_APP_VERSION = "2.7";
+      const VC_APP_VERSION = "3.0";
       window.VC_APP_VERSION = VC_APP_VERSION;
       window.vcAdminConfig = null;
       let vcUpdateLink = "";
@@ -11662,7 +12121,7 @@
           const btn = document.getElementById("vcUpdateNowBtn");
           if (modal && cfg.minVersion && vcCmpVer(cfg.minVersion, VC_APP_VERSION) > 0) {
             vcUpdateLink = String(cfg.updateUrl || "").trim();
-            if (desc) desc.textContent = "VaultChat Pro v" + cfg.minVersion + " aa gaya hai (aapka version: v" + VC_APP_VERSION + "). Naye features aur fixes ke liye update karein.";
+            if (desc) desc.textContent = "Kavachly v" + cfg.minVersion + " aa gaya hai (aapka version: v" + VC_APP_VERSION + "). Naye features aur fixes ke liye update karein.";
             if (btn) btn.style.display = vcUpdateLink ? "block" : "none";
             if (!cfg.maintenanceMode) modal.style.display = "flex";
           } else if (modal && isManual) {
@@ -11735,7 +12194,50 @@
                 return;
               }
               if (uRec && uRec.planKey === "free" && (localStorage.getItem("vc_plan_tier") || "free") !== "free") {
-                vcRevokeLocalPlan("⚠️ Aapka plan Free par reset kar diya gaya hai.");
+                // Only revoke if explicitly set to free in admin AND no newer active key exists on cloud
+                const curKey = (localStorage.getItem("vc_active_vip_key") || "").trim().toUpperCase();
+                let keepActive = false;
+                if (curKey && /^VC-(G30|G90|P90|VIP)-/.test(curKey)) {
+                  try {
+                    const kr2 = await fetch(base + "/vc_admin/vip_keys/" + encodeURIComponent(curKey) + ".json?t=" + Date.now());
+                    if (kr2.ok) {
+                      const kd2 = await kr2.json();
+                      if (kd2 && kd2.status === "used" && Number(kd2.usedAt || 0) > Number(uRec.updatedAt || 0)) keepActive = true;
+                    }
+                  } catch (_e) {}
+                }
+                if (!keepActive) vcRevokeLocalPlan("⚠️ Aapka plan Free par reset kar diya gaya hai.");
+              } else if (uRec && uRec.planKey && VC_PLANS[uRec.planKey] && uRec.planKey !== "free") {
+                const curLocal = (typeof getActivePlanKey === "function") ? getActivePlanKey() : (localStorage.getItem("vc_plan_tier") || "free");
+                if (curLocal === "free" || VC_PLANS[uRec.planKey].rank > (VC_PLANS[curLocal] ? VC_PLANS[curLocal].rank : 0)) {
+                  const pInfo = VC_PLANS[uRec.planKey];
+                  const actTs = Number(uRec.updatedAt || uRec.createdAt || 0);
+                  let expMs = Number(uRec.planExpiry || 0);
+                  if (!expMs && uRec.planKey !== "lifetime" && pInfo.days > 0 && actTs > 0) expMs = actTs + pInfo.days * 86400000;
+                  if (uRec.planKey === "lifetime" || expMs === 0 || Date.now() < expMs) {
+                    setActivePlanTier(uRec.planKey, expMs, true);
+                    if (typeof saveVipPlanToCloud === "function") saveVipPlanToCloud(uRec.planKey, expMs, localStorage.getItem("vc_active_vip_key") || "");
+                    if (typeof syncProfileUI === "function") syncProfileUI();
+                    if (typeof applyThemeAndWall === "function") applyThemeAndWall();
+                    if (typeof showToast === "function") showToast("👑 " + pInfo.name + " automatically active!");
+                  }
+                }
+              }
+            }
+          }
+          // Final bulletproof auto-restore: if logged in and local plan is still free, pull from all 3 cloud sources
+          const _localPkNow = (typeof getActivePlanKey === "function") ? getActivePlanKey() : (localStorage.getItem("vc_plan_tier") || "free");
+          if (_localPkNow === "free" && typeof vUser !== "undefined" && vUser && vUser.phone && typeof restoreVipPlanFromCloud === "function") {
+            const _phNow = String(vUser.phone).replace(/\D/g, "").slice(-10);
+            if (_phNow.length >= 10) {
+              const _ur2 = await fetch(base + "/vc_users/" + encodeURIComponent(_phNow) + ".json?t=" + Date.now());
+              const _uObj2 = _ur2.ok ? await _ur2.json() : vUser;
+              const _restored2 = await restoreVipPlanFromCloud(_uObj2 || vUser, _phNow);
+              if (_restored2 && VC_PLANS[_restored2]) {
+                if (typeof restoreVipSkinFromCloud === "function") await restoreVipSkinFromCloud(_uObj2 || vUser, _phNow);
+                if (typeof syncProfileUI === "function") syncProfileUI();
+                if (typeof applyThemeAndWall === "function") applyThemeAndWall();
+                if (typeof showToast === "function") showToast("👑 " + VC_PLANS[_restored2].name + " & theme restored!");
               }
             }
           }
@@ -11758,7 +12260,7 @@
 
 
 
-  <!-- VaultChat Pro v48: Floating Golden VIP Demo (30s) Pill + Full-Screen Interactive Demo -->
+  <!-- Kavachly v48: Floating Golden VIP Demo (30s) Pill + Full-Screen Interactive Demo -->
   <style>
     @keyframes vcPillGlow {
       0%, 100% { box-shadow: 0 8px 22px rgba(245,158,11,0.45), 0 0 0 0 rgba(250,204,21,0.35); }
@@ -11989,7 +12491,7 @@
           <div class="vcd-headline">👑 24K Gold &amp; Liquid Platinum VIP — Entire App Turns Royal!</div>
           <div class="vcd-phone">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-              <span style="font-size:15px;font-weight:900;color:#fde047;">VaultChat PRO</span>
+              <span style="font-size:15px;font-weight:900;color:#fde047;">Kavachly PRO</span>
               <span style="background:#f59e0b;color:#1c1204;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:900;">24K GOLD</span>
             </div>
             <div style="display:flex;gap:10px;margin-bottom:10px;">
